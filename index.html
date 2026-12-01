@@ -1266,7 +1266,8 @@ function cloudPayload() {
 function summaryText() {
   const n = S.log.length, ok = S.log.filter((l) => l.ok).length;
   const weak = VOCAB.filter((w) => wordStat(w.key).w > 0).sort((a, b) => wordStat(b.key).w - wordStat(a.key).w).slice(0, 6).map((w) => w.en);
-  return `第 ${gameDay() + 1} 天・${S.coins} 金・作答 ${n} 題・正確率 ${n ? Math.round((ok / n) * 100) : 0}%・答錯較多：${weak.join(", ") || "無"}`;
+  const wk = S.exam && S.exam.week;
+  return `第 ${gameDay() + 1} 天・${S.coins} 金・作答 ${n} 題・正確率 ${n ? Math.round((ok / n) * 100) : 0}%・答錯較多：${weak.join(", ") || "無"}${wk ? `・星期小考 ${wk.score}/${wk.total}（第 ${wk.tries || 1} 次）${wk.wrong.length ? `（錯：${wk.wrong.join(", ")}）` : ""}` : ""}`;
 }
 async function cloudSave(beacon = false) {
   if (!cloudOn() || !S) return false;
@@ -1567,6 +1568,47 @@ function askQuestion(context, opts, cb) {
   });
   openModal(html, handlers);
   if (q.type === "en2zh") speak(q.word.en);   // 只有在設定中開啟「自動唸出英文」時才會唸
+}
+// 星期小考：登入時自動考（看英文選中文），沒到 WEEK_PASS 分就重考，及格後不再考；結果存在 S.exam.week，會跟著雲端存檔與學習摘要上傳
+const WEEK_DAYS = [["Monday", "星期一"], ["Tuesday", "星期二"], ["Wednesday", "星期三"], ["Thursday", "星期四"], ["Friday", "星期五"], ["Saturday", "星期六"], ["Sunday", "星期日"]];
+const WEEK_PASS = 5;
+function weekTest(done) {
+  if (S.exam && S.exam.week && S.exam.week.score >= WEEK_PASS) return done();
+  let order, wrong, i;
+  const start = () => { order = shuffle(WEEK_DAYS.slice()); wrong = []; i = 0; ask(); };   // 每次考都重新打亂題目順序
+  const ask = () => {
+    if (i >= order.length) return finish();
+    const [en, zh] = order[i];
+    const opts = shuffle([zh, ...shuffle(WEEK_DAYS.filter((d) => d[0] !== en).map((d) => d[1])).slice(0, 3)]);
+    const handlers = { say: () => speak(en, true) };
+    opts.forEach((o, k) => {
+      handlers["o" + k] = () => {
+        const ok = o === zh; if (!ok) wrong.push(en);
+        document.querySelectorAll(".q-opt").forEach((b, n) => { b.disabled = true; if (opts[n] === zh) b.classList.add("right"); else if (n === k) b.classList.add("wrong"); });
+        $("q-fb").innerHTML = ok ? `<span style="color:var(--good)">答對了！${en} ＝ ${zh}</span>` : `<span style="color:var(--bad)">正確答案：${en} ＝ ${zh}</span>`;
+        Sound.sfx(ok ? "right" : "wrong");
+        setTimeout(() => { i++; ask(); }, ok ? 1000 : 2200);
+      };
+    });
+    openModal(`<span class="q-tag">星期小考 ${i + 1} / ${order.length}</span><div class="q-prompt">${en}</div>
+      <div class="q-sub">這個英文是什麼意思？ <button class="speak" data-act="say">聽發音</button></div>
+      <div class="q-opts">${opts.map((o, k) => `<button class="q-opt" data-act="o${k}">${o}</button>`).join("")}</div>
+      <div class="q-feedback" id="q-fb"></div>`, handlers);
+  };
+  const finish = () => {
+    const score = order.length - wrong.length;
+    const tries = ((S.exam && S.exam.week && S.exam.week.tries) || 0) + 1;
+    S.exam = { ...(S.exam || {}), week: { at: Date.now(), score, total: order.length, wrong, tries } };
+    writeSave(); if (cloudOn()) cloudSave();
+    const pass = score >= WEEK_PASS;
+    const miss = wrong.length ? `<br>要再記一下：${wrong.join(", ")}` : "，全部答對，太厲害了！";
+    openModal(pass
+      ? `<h2>星期小考通過！</h2><p class="say">答對 ${score} / ${order.length} 題${miss}</p><div class="btn-row next"><button data-act="ok">開始冒險</button></div>`
+      : `<h2>再試一次！</h2><p class="say">答對 ${score} / ${order.length} 題，要答對 ${WEEK_PASS} 題才能開始冒險。${miss}</p><div class="btn-row next"><button data-act="again">重考</button></div>`,
+      { ok: () => { closeModal(); done(); }, again: start });
+  };
+  setTimeout(() => openModal(`<h2>星期小考</h2><p class="say">開始冒險前，先來認認看星期一到星期日的英文！一共 7 題，看英文選出中文意思，要答對 ${WEEK_PASS} 題才能開始冒險。</p>
+    <div class="btn-row next"><button data-act="go">開始</button></div>`, { go: start }), 300);
 }
 function recordAnswer(q, ok, context) {
   const s = wordStat(q.word.key);
@@ -3736,10 +3778,12 @@ function startGame(save) {
   writeSave();
   if (gotCloud) setTimeout(() => toast("老師送你一朵會飛的雲（cloud）！在戶外可以飛過任何障礙物", "gold"), 2600);
   if (gotBike) setTimeout(() => toast("老師送你一台腳踏車（bike）！在戶外會自動騎，跑得更快", "gold"), 1200);
-  if (S.main.step === 0) {
-    const go = () => setTimeout(() => toast("走到村長身邊（黃色箭頭），按右下角的按鈕說話", "gold"), 300);
-    if (!S.flags.helpSeen) { S.flags.helpSeen = true; writeSave(); setTimeout(() => openHelp(0, go), 400); } else go();
-  }
+  weekTest(() => {
+    if (S.main.step === 0) {
+      const go = () => setTimeout(() => toast("走到村長身邊（黃色箭頭），按右下角的按鈕說話", "gold"), 300);
+      if (!S.flags.helpSeen) { S.flags.helpSeen = true; writeSave(); setTimeout(() => openHelp(0, go), 400); } else go();
+    }
+  });
 }
 async function logout() {
   S.x = player.x; S.y = player.y; S.dir = player.dir; writeSave();
