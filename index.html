@@ -315,6 +315,12 @@ table.words{background:#fff}
 @media (max-width:600px){
   #objective{max-width:calc(100vw - 150px)}
 }
+.dex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:8px}
+.dex-card{background:#fffaf0;border:2px solid #c9b48c;border-radius:6px;padding:6px;text-align:center;font-size:14px;line-height:1.35}
+.dex-card img{width:64px;height:64px;image-rendering:pixelated;display:block;margin:0 auto 4px}
+.dex-card.unk img{filter:brightness(0);opacity:.3}
+.dex-card b{font-size:16px}
+.dex-big{width:128px;height:128px;image-rendering:pixelated;display:block;margin:6px auto}
 </style>
 </head>
 <body>
@@ -333,6 +339,7 @@ table.words{background:#fff}
   <button data-open="bag">背包</button>
   <button data-open="quests">任務</button>
   <button data-open="words">單字本</button>
+  <button data-open="dex">圖鑑</button>
   <button data-open="settings">設定</button>
   <button data-open="help">說明</button>
   <button data-open="logout" class="menu-logout">登出</button>
@@ -762,6 +769,15 @@ const MAIN = [
   "走進你在海風鎮的新商店",
   "認識鎮上的新朋友：鐵匠阿鋼、市場阿潮、麵包師小麥",
   "在海風鎮東邊挖 5 個鐵礦＋3 個煤炭，交給燈塔守衛阿光",
+  // ---- 第五章：奧丁之塔 ----
+  "第五章：鎮上好像出事了！去找鎮長海莉",
+  "打敗在鎮上搗亂的黑影大盜！",
+  "黑影大盜逃走了！從海風鎮西邊的路去追他",
+  "在風車村找村長阿風打聽消息",
+  "往北走，前往奧丁之塔",
+  "答對守門石像的 3 個英文問題，打開塔門",
+  "爬上塔頂，和黑影大盜決戰！",
+  "把海之珍珠帶回海風鎮，交給鎮長海莉",
   "主線完成！在海風鎮開店、冒險",
 ];
 const SEED_SHOP = "綠芽種子店";
@@ -783,13 +799,34 @@ const ANIMALS = {
   raccoon: { name: "浣熊", en: "raccoon", hp: 2, speed: 26, reward: 9 },
   crow:    { name: "烏鴉", en: "crow",    hp: 1, speed: 32, reward: 6 },
 };
+// 小精靈：白天在各區散步，靠近按「收服」答對英文題就收進圖鑑（全部是自己畫的原創角色）
+const CRITTERS = {
+  fluffy: { en: "Fluffy", zh: "棉花羊", area: "village", say: "Fluffy is soft and white. It likes the farm.", sayZh: "棉花羊又軟又白，牠喜歡農場。" },
+  mossy:  { en: "Mossy",  zh: "青苔球", area: "forest",  say: "Mossy is green. It sleeps under big trees.", sayZh: "青苔球是綠色的，牠在大樹下睡覺。" },
+  hoppy:  { en: "Hoppy",  zh: "跳跳兔", area: "forest",  say: "Hoppy can jump very high. It likes carrots.", sayZh: "跳跳兔可以跳得很高，牠喜歡紅蘿蔔。" },
+  shelly: { en: "Shelly", zh: "貝殼寶", area: "beach",   say: "Shelly lives on the beach. It has a pink shell.", sayZh: "貝殼寶住在海灘，牠有粉紅色的殼。" },
+  bubbly: { en: "Bubbly", zh: "泡泡魚", area: "beach",   say: "Bubbly can swim fast. It blows bubbles.", sayZh: "泡泡魚游得很快，會吐泡泡。" },
+  rocky:  { en: "Rocky",  zh: "石頭仔", area: "mine",    say: "Rocky is hard and heavy. It eats small stones.", sayZh: "石頭仔又硬又重，牠吃小石頭。" },
+  glowy:  { en: "Glowy",  zh: "螢光蟲", area: "mine",    say: "Glowy shines in the dark. It helps miners.", sayZh: "螢光蟲在黑暗中發光，會幫礦工照路。" },
+  gully:  { en: "Gully",  zh: "小海鷗", area: "town",    say: "Gully flies over the sea. It likes fish.", sayZh: "小海鷗在海上飛，牠喜歡吃魚。" },
+  breezy: { en: "Breezy", zh: "小風靈", area: "windmill", say: "Breezy rides on the wind. It is very fast.", sayZh: "小風靈乘著風，跑得非常快。" },
+  gargy:  { en: "Gargy",  zh: "石像蝠", area: "tower",   say: "Gargy lives near the old tower. It has yellow eyes.", sayZh: "石像蝠住在古塔附近，牠有黃色的眼睛。" },
+};
+// 道館：主線到 need 步才開放；對戰時答對一題館主少一顆心，答錯你少一顆心（你有 3 顆）
+const GYMS = [
+  { id: "gym1", name: "館主小葉", sc: "village",  tx: 12, ty: 10, need: 6,  hp: 3, reward: 80,  badge: "葉子徽章", badgeEn: "Leaf Badge",  color: "#58a85e", look: { hair: "#3f8a3a", shirt: "#8fd07a", pants: "#3a5a2a", style: "girl", ribbon: "#f2c230" }, hi: "Hello! 我是草原道館的館主小葉。" },
+  { id: "gym2", name: "館主海星", sc: "beach",    tx: 7,  ty: 8,  need: 12, hp: 4, reward: 120, badge: "貝殼徽章", badgeEn: "Shell Badge", color: "#e07aa0", look: { hair: "#e07a4a", shirt: "#e07aa0", pants: "#3a5a8a" }, hi: "Ahoy! 我是海灘道館的館主海星。" },
+  { id: "gym3", name: "館主阿岩", sc: "mine",     tx: 11, ty: 15, need: 21, hp: 4, reward: 160, badge: "寶石徽章", badgeEn: "Gem Badge",   color: "#3a8ad0", look: { hair: "#4a4a4a", shirt: "#3a8ad0", pants: "#3a3a4a" }, hi: "哼哼，我是礦坑道館的館主阿岩。" },
+  { id: "gym4", name: "館主雪莉", sc: "town",     tx: 24, ty: 10, need: 36, hp: 5, reward: 200, badge: "燈塔徽章", badgeEn: "Light Badge", color: "#f2c230", look: { hair: "#f0d8a0", shirt: "#f2c230", pants: "#5a4a7a", style: "girl", ribbon: "#3a7ad0" }, hi: "Welcome! 我是海風鎮道館的館主雪莉。" },
+  { id: "gym5", name: "館主疾風", sc: "windmill", tx: 16, ty: 13, need: 44, hp: 6, reward: 250, badge: "疾風徽章", badgeEn: "Wind Badge",  color: "#5ab0c8", look: { hair: "#e8e8f0", shirt: "#5ab0c8", pants: "#2a4a5a" }, hi: "我是風車村道館的館主疾風，我的速度可是很快的！" },
+];
 // 森林怪物：主線打完第一次入侵後出現，打倒有金幣，過一陣子會再冒出來（不存檔）
 const MOBS_FROM = 15;
 const MOBS = {
   slime: { name: "史萊姆", en: "slime", hp: 3, speed: 14, reward: 8 },
   bat:   { name: "蝙蝠",   en: "bat",   hp: 2, speed: 24, reward: 6 },
 };
-const foeDef = (a) => ANIMALS[a.kind] || MOBS[a.kind];
+const foeDef = (a) => ANIMALS[a.kind] || MOBS[a.kind] || a.def;
 // 魔法技能：跟森林的魔法師學（連續答對 3 題），放魔法前要先答對 1 題
 const SKILLS = {
   fire:    { name: "火球", en: "fire",    cd: 6,  desc: "打最近的一隻，傷害 3" },
@@ -852,6 +889,14 @@ const MAIN_HINT = [
   "新商店在麵包店右邊，跟著箭頭走進門",
   "跟著箭頭找到他們，按「對話」",
   "鐵礦和煤炭在海風鎮右下角的岩石區。都夠了就去燈塔找阿光",
+  "鎮長海莉在鎮公所前面，按「對話」",
+  "靠近黑影大盜按「攻擊」。他張開紫色護盾時，再攻擊一次會出英文題，答對就能打破",
+  "海風鎮最左邊（西邊）的路通往風車村，跟著箭頭走",
+  "村長阿風在風車村往北的路口，按「對話」",
+  "從風車村北邊的路一直往上走",
+  "守門石像在塔門右邊，按「對話」，答對 3 題英文",
+  "走進塔門，在塔頂找到黑影大盜。紫色護盾要答對英文題才能打破",
+  "從奧丁之塔往南回到風車村，再往東回海風鎮找鎮長海莉",
   "打開右上角「任務」做每日任務，多賣東西讓商店越來越厲害！",
 ];
 
@@ -975,6 +1020,30 @@ function makeIcons() {
   ICONS.coin = mk(16, 16, (g) => { circle(g, 8, 8, 6, "#b8860b"); circle(g, 8, 8, 5, "#f2c230"); P(g, 7, 4, "#fff3b0", 2, 8); P(g, 6, 5, "#ffe27a", 1, 6); });
 }
 const iconURL = {};
+const critterCache = {};
+function critterImg(kind, flip = false) {
+  const k = kind + (flip ? "_f" : ""); if (critterCache[k]) return critterCache[k];
+  const O = "#2b1d14";
+  const draw = {
+    fluffy: (g) => { for (const [x, y] of [[5, 9], [11, 9], [8, 6], [8, 11]]) circle(g, x, y, 3, "#c8c8d0"); for (const [x, y] of [[5, 9], [11, 9], [8, 6], [8, 11]]) circle(g, x, y, 2, "#ffffff"); P(g, 10, 7, "#5a4a4a", 4, 4); P(g, 11, 8, "#ffffff"); P(g, 13, 8, "#ffffff"); P(g, 5, 13, O, 1, 3); P(g, 10, 13, O, 1, 3); },
+    mossy: (g) => { circle(g, 8, 10, 6, O); circle(g, 8, 10, 5, "#5aa04a"); circle(g, 6, 8, 1, "#8fd07a"); P(g, 8, 2, "#3f8a3a", 1, 3); P(g, 9, 2, "#6ac05a", 3, 2); P(g, 9, 9, O, 1, 2); P(g, 12, 9, O, 1, 2); P(g, 5, 15, O, 2, 1); P(g, 10, 15, O, 2, 1); },
+    hoppy: (g) => { P(g, 5, 0, O, 3, 7); P(g, 6, 1, "#c8946a", 1, 5); P(g, 9, 0, O, 3, 7); P(g, 10, 1, "#c8946a", 1, 5); circle(g, 8, 10, 5, O); circle(g, 8, 10, 4, "#a8743a"); circle(g, 8, 12, 2, "#f0d8b0"); P(g, 9, 9, O); P(g, 11, 9, O); P(g, 10, 11, "#e07a8a"); },
+    shelly: (g) => { circle(g, 9, 10, 6, O); circle(g, 9, 10, 5, "#f0a0b8"); g.clearRect(0, 12, 16, 4); P(g, 6, 6, "#d06a8a", 1, 6); P(g, 9, 5, "#d06a8a", 1, 7); P(g, 12, 6, "#d06a8a", 1, 6); P(g, 2, 12, O, 13, 3); P(g, 3, 12, "#f4d0a0", 11, 2); circle(g, 14, 10, 2, O); circle(g, 14, 10, 1, "#f4d0a0"); P(g, 14, 9, O); },
+    bubbly: (g) => { circle(g, 8, 9, 5, O); circle(g, 8, 9, 4, "#4aa0e0"); P(g, 1, 6, O, 3, 7); P(g, 2, 7, "#2a70b0", 2, 5); P(g, 6, 12, "#bfe4ff", 5, 1); P(g, 10, 7, "#ffffff", 2, 2); P(g, 11, 8, O); circle(g, 14, 3, 1, "#bfe4ff"); },
+    rocky: (g) => { P(g, 3, 5, O, 10, 10); P(g, 4, 6, "#8a8a92", 8, 8); P(g, 5, 6, "#a8a8b0", 6, 1); P(g, 6, 11, "#5a5a62", 1, 2); P(g, 4, 8, O, 3, 1); P(g, 9, 8, O, 3, 1); P(g, 5, 9, O); P(g, 10, 9, O); P(g, 4, 15, O, 3, 1); P(g, 9, 15, O, 3, 1); },
+    glowy: (g) => { circle(g, 4, 11, 3, "#fff4a0"); circle(g, 4, 11, 2, "#ffd84a"); circle(g, 9, 9, 3, O); circle(g, 9, 9, 2, "#6a5a3a"); P(g, 6, 4, "#d0f0ff", 3, 3); P(g, 10, 4, "#d0f0ff", 3, 3); P(g, 11, 5, O, 1, 2); P(g, 13, 4, O, 1, 2); P(g, 10, 8, "#ffffff"); },
+    gully: (g) => { circle(g, 7, 10, 4, O); circle(g, 7, 10, 3, "#f4f4f8"); P(g, 5, 9, "#c8c8d0", 4, 3); circle(g, 11, 6, 3, O); circle(g, 11, 6, 2, "#ffffff"); P(g, 14, 6, "#f2a020", 2, 1); P(g, 12, 5, O); P(g, 6, 14, "#f2a020", 1, 2); P(g, 8, 14, "#f2a020", 1, 2); },
+    breezy: (g) => { circle(g, 9, 8, 5, O); circle(g, 9, 8, 4, "#a8e0c8"); P(g, 7, 7, "#5ab09a", 4, 1); P(g, 10, 8, "#5ab09a", 1, 2); P(g, 7, 10, "#5ab09a", 3, 1); P(g, 3, 12, "#a8e0c8", 3, 1); P(g, 1, 13, "#a8e0c8", 3, 1); P(g, 8, 6, O); P(g, 12, 6, O); },
+    gargy: (g) => { circle(g, 8, 10, 4, O); circle(g, 8, 10, 3, "#6a5a8a"); P(g, 1, 7, O, 4, 5); P(g, 2, 8, "#8a7aaa", 3, 3); P(g, 11, 7, O, 4, 5); P(g, 11, 8, "#8a7aaa", 3, 3); P(g, 6, 4, O, 1, 3); P(g, 10, 4, O, 1, 3); P(g, 7, 9, "#ffd84a"); P(g, 9, 9, "#ffd84a"); },
+  }[kind];
+  const base = critterCache[kind] || (critterCache[kind] = mk(16, 16, draw));
+  if (!flip) return base;
+  return (critterCache[k] = mk(16, 16, (g) => { g.translate(16, 0); g.scale(-1, 1); g.drawImage(base, 0, 0); }));
+}
+const badgeCache = {};
+function badgeImg(gym) {
+  return badgeCache[gym.id] || (badgeCache[gym.id] = mk(16, 16, (g) => { circle(g, 8, 8, 7, "#2b1d14"); circle(g, 8, 8, 6, "#e8c050"); circle(g, 8, 8, 4, gym.color); P(g, 6, 5, "#ffffff", 2, 2); }));
+}
 function icon(name) { if (!iconURL[name]) iconURL[name] = ICONS[name].toDataURL(); return iconURL[name]; }
 
 // 地圖格
@@ -1185,7 +1254,59 @@ function buildTown() {
   npc("captain_t", "船長阿帆", 22, 16, { hair: "#e8e8e8", shirt: "#2a4a8a", pants: "#2b2b3a" });
   walker(sc, "w_sailor", "水手阿浪", 27, 12, { hair: "#2b1d14", shirt: "#3a6ab0" }, ["Ahoy! 我每天都在海上。", "Look! 那是燈塔（lighthouse）。", "The sea is big! 海好大！"]);
   walker(sc, "w_kid_t", "小海", 14, 12, { hair: "#c06a3a", shirt: "#58b368" }, ["Hi! 你是新來的老闆嗎？", "I like bread! 小麥的麵包最好吃！", "Let's go to the beach! 去海邊玩！"]);
+  // 第五章：西邊的路通往風車村（applyFlags 依主線進度打開）
+  addEnt(sc, { id: "sign_west", type: "sign", tx: 1, ty: 10, solid: true, text: "← 風車村" });
+  sc.warps.push({ x: 0, y: 11, w: 1, h: 2, to: "windmill", tx: 37.6, ty: 12.4, dir: "left" });
   sc.spawn = { tx: 20.5, ty: 15.4 };
+  rebuildSolid(sc); return sc;
+}
+// 第五章：海風鎮西邊的風車村，北邊的路通往奧丁之塔
+function buildWindmill() {
+  const sc = makeScene("windmill", 40, 24, TILE.GRASS);
+  const r = seeded(23);
+  for (let i = 0; i < sc.tiles.length; i++) if (r() < 0.08) sc.tiles[i] = TILE.GRASS2;
+  rect(sc, 0, 0, 39, 0, TILE.TREE); rect(sc, 0, 23, 39, 23, TILE.TREE); rect(sc, 0, 0, 0, 23, TILE.TREE); rect(sc, 39, 0, 39, 23, TILE.TREE);
+  rect(sc, 1, 11, 39, 12, TILE.PATH); rect(sc, 19, 0, 20, 10, TILE.PATH);
+  ellipse(sc, 8, 18, 4, 2, TILE.WATER);
+  const bld = (id, tx, doorX, roof, roofDark) => { addEnt(sc, { id, type: "building", tx, ty: 3, w: 6, h: 5, solid: true, door: { x: doorX, y: 7 }, closed: true, roof, roofDark }); rect(sc, doorX, 8, doorX, 10, TILE.PATH); };
+  bld("b_wm1", 3, 5, "#5a8a3a", "#3e6228"); bld("b_wm2", 11, 13, "#c0702a", "#8a4e1c"); bld("b_wm3", 23, 26, "#3a7a9a", "#28566e"); bld("b_wm4", 31, 34, "#a04a6a", "#70324a");
+  addEnt(sc, { id: "windmill", type: "windmill", tx: 27, ty: 15, w: 3, h: 4, solid: true });
+  const node = (kind, x, y) => addEnt(sc, { id: `w_${kind}_${x}_${y}`, type: "node", kind, tx: x, ty: y, solid: kind === "tree" || kind === "bush", clearTo: TILE.GRASS });
+  for (const [x, y] of [[2, 14], [3, 21], [14, 21], [36, 20], [37, 15]]) node("tree", x, y);
+  for (const [x, y] of [[33, 14], [17, 20]]) node("bush", x, y);
+  for (const [x, y] of [[16, 15], [22, 18], [11, 14]]) node("flower", x, y);
+  node("herb", 24, 20);
+  addEnt(sc, { id: "chief", type: "npc", name: "村長阿風", tx: 18, ty: 10, solid: true, dir: "down", look: { hair: "#d8d0b0", shirt: "#6a9a3a", pants: "#5a4a3a" } });
+  addEnt(sc, { id: "sign_north", type: "sign", tx: 21, ty: 2, solid: true, text: "↑ 奧丁之塔" });
+  walker(sc, "w_farmer", "農夫阿田", 8, 13, { hair: "#6b3a1a", shirt: "#d0a040" }, ["Hello! 我在種小麥（wheat）。", "風車（windmill）會轉，可以磨麵粉喔！", "Good luck! 祝你好運！"]);
+  walker(sc, "w_breeze", "小風", 30, 12, { hair: "#2b1d14", shirt: "#58b368", style: "girl", ribbon: "#f2c230" }, ["Hi! 你要去奧丁之塔嗎？", "聽說塔頂可以看到大海！", "剛才有個黑衣人跑過去，好可怕……"]);
+  sc.warps.push({ x: 39, y: 11, w: 1, h: 2, to: "town", tx: 1.6, ty: 12.4, dir: "right" });
+  sc.warps.push({ x: 19, y: 0, w: 2, h: 1, to: "tower", tx: 15.5, ty: 19.6, dir: "up" });
+  sc.spawn = { tx: 37.6, ty: 12.4 };
+  rebuildSolid(sc); return sc;
+}
+function buildTower() {
+  const sc = makeScene("tower", 30, 22, TILE.DARK);
+  rect(sc, 0, 0, 29, 1, TILE.TREE); rect(sc, 0, 21, 29, 21, TILE.TREE); rect(sc, 0, 0, 0, 21, TILE.TREE); rect(sc, 29, 0, 29, 21, TILE.TREE);
+  rect(sc, 10, 12, 20, 13, TILE.PATH); rect(sc, 14, 14, 16, 21, TILE.PATH);
+  addEnt(sc, { id: "b_tower", type: "tower", tx: 13, ty: 3, w: 5, h: 9, solid: true, door: { x: 15, y: 11 }, closed: true, roof: "#5a5a6a" });
+  addEnt(sc, { id: "statue", type: "npc", name: "守門石像", tx: 17, ty: 12, solid: true, dir: "down", look: { hair: "#7a7a84", shirt: "#9a9aa4", pants: "#6a6a74", skin: "#b4b4bc" } });
+  const node = (kind, x, y) => addEnt(sc, { id: `o_${kind}_${x}_${y}`, type: "node", kind, tx: x, ty: y, solid: kind === "tree", clearTo: TILE.DARK });
+  for (const [x, y] of [[5, 10], [25, 13], [8, 4], [22, 5], [4, 17], [26, 18]]) node("tree", x, y);
+  for (const [x, y] of [[4, 6], [24, 8], [7, 16], [23, 17]]) node("mushroom", x, y);
+  sc.warps.push({ x: 14, y: 21, w: 3, h: 1, to: "windmill", tx: 20, ty: 1.6, dir: "down" });
+  sc.warps.push({ x: 15, y: 11, w: 1, h: 1, to: "towertop", tx: 10, ty: 12.6, dir: "up" });
+  sc.spawn = { tx: 15.5, ty: 19.6 };
+  rebuildSolid(sc); return sc;
+}
+function buildTowerTop() {
+  const sc = makeScene("towertop", 20, 14, TILE.CAVE);
+  sc.outdoor = false;
+  rect(sc, 0, 0, 19, 1, TILE.CAVEWALL); rect(sc, 0, 13, 19, 13, TILE.CAVEWALL); rect(sc, 0, 0, 0, 13, TILE.CAVEWALL); rect(sc, 19, 0, 19, 13, TILE.CAVEWALL);
+  rect(sc, 9, 13, 10, 13, TILE.CAVE);
+  for (const [x, y] of [[4, 4], [15, 4], [4, 9], [15, 9]]) setTile(sc, x, y, TILE.CAVEWALL);
+  sc.warps.push({ x: 9, y: 13, w: 2, h: 1, to: "tower", tx: 15.5, ty: 12.8, dir: "down" });
+  sc.spawn = { tx: 10, ty: 12.6 };
   rebuildSolid(sc); return sc;
 }
 function buildMine() {
@@ -1244,7 +1365,7 @@ function newSave(seat, look) {
     daily: null, main: { step: 0, foxStarted: false, found: [false, false, false] }, flags: { repaired: false, bridge: false },
     talkedToday: [], npcQuizDay: {}, counters: { day: 0, sales: 0 },
     stats: {}, log: [], settings: { music: 0.4, sfx: 0.7, speak: false }, recentQ: [], fishDay: { day: -1, n: 0 },
-    vehicles: [], ride: null, weapons: [], weapon: null, nextRaid: null, wear: null, skills: [],
+    vehicles: [], ride: null, weapons: [], weapon: null, nextRaid: null, wear: null, skills: [], dex: {}, badges: [],
   };
 }
 /* ---------------- 雲端存檔（Google 表單寫入、回應試算表讀取） ----------------
@@ -1266,8 +1387,8 @@ function cloudPayload() {
 function summaryText() {
   const n = S.log.length, ok = S.log.filter((l) => l.ok).length;
   const weak = VOCAB.filter((w) => wordStat(w.key).w > 0).sort((a, b) => wordStat(b.key).w - wordStat(a.key).w).slice(0, 6).map((w) => w.en);
-  const wk = S.exam && S.exam.week;
-  return `第 ${gameDay() + 1} 天・${S.coins} 金・作答 ${n} 題・正確率 ${n ? Math.round((ok / n) * 100) : 0}%・答錯較多：${weak.join(", ") || "無"}${wk ? `・星期小考 ${wk.score}/${wk.total}（第 ${wk.tries || 1} 次）${wk.wrong.length ? `（錯：${wk.wrong.join(", ")}）` : ""}` : ""}`;
+  const wk = S.exam && S.exam.week, dexN = Object.keys(S.dex || {}).length, bN = (S.badges || []).length;
+  return `第 ${gameDay() + 1} 天・${S.coins} 金・作答 ${n} 題・正確率 ${n ? Math.round((ok / n) * 100) : 0}%・答錯較多：${weak.join(", ") || "無"}${wk ? `・星期小考 ${wk.score}/${wk.total}（第 ${wk.tries || 1} 次）${wk.wrong.length ? `（錯：${wk.wrong.join(", ")}）` : ""}` : ""}${dexN || bN ? `・圖鑑 ${dexN}/${Object.keys(CRITTERS).length}・徽章 ${bN}/${GYMS.length}` : ""}`;
 }
 async function cloudSave(beacon = false) {
   if (!cloudOn() || !S) return false;
@@ -1538,7 +1659,7 @@ function buildQuestion(word, forceType) {
   const options = shuffle([word, ...distract]);
   return { word, type: dir, prompt: dir === "en2zh" ? word.en : word.zh, options: options.map((o) => ({ key: o.key, text: show(o) })) };
 }
-const CTX_LABEL = { harvest: "收成挑戰", gather: "採集挑戰", chest: "寶箱挑戰", npc: "村民的問題", shop: "顧客的問題", tutorial: "第一個挑戰", craft: "製作挑戰", practice: "單字練習", skill: "魔法挑戰" };
+const CTX_LABEL = { harvest: "收成挑戰", gather: "採集挑戰", chest: "寶箱挑戰", npc: "村民的問題", shop: "顧客的問題", tutorial: "第一個挑戰", craft: "製作挑戰", practice: "單字練習", skill: "魔法挑戰", boss: "打破護盾", gate: "塔門的問題", catch: "收服小精靈", gym: "道館對戰" };
 const TYPE_HINT = { en2zh: "這個英文是什麼意思？", zh2en: "這個中文的英文是什麼？" };
 // cb(result)：'correct' | 'wrong' | 'none'（沒有出題）
 function askQuestion(context, opts, cb) {
@@ -1666,7 +1787,7 @@ function giveReward(rw) {
 }
 function advanceMain(to) {
   if (S.main.step >= to) return;
-  S.main.step = to; markDirty(); writeSave();
+  S.main.step = to; applyFlags(); markDirty(); writeSave();
   if (to < MAIN.length) toast(`新目標：${MAIN[to]}`, "gold");
 }
 
@@ -1686,6 +1807,7 @@ function interact(e) {
   Sound.init();
   switch (e.type) {
     case "npc": return talkNpc(e);
+    case "critter": return catchCritter(e);
     case "node": return e.kind === "chest" ? openChest(e) : gather(e);
     case "shelf": return openShelf(e.slot);
     case "counter": return talk("收銀台", shopOpen() ? `商店營業中（07:00～21:00）。\n今天已賣出 ${S.counters.sales} 件商品。` : "商店打烊了，明天 07:00 開門。");
@@ -1731,6 +1853,7 @@ function npcQuiz(e, name) {
 function talkNpc(e) {
   markTalk(e.id);
   const st = S.main.step;
+  const gym = GYMS.find((x) => x.id === e.id); if (gym) return talkGym(gym);
   if (e.walker) {
     e.wait = 6; e.goal = null; e.moving = false;
     const quiz = S.npcQuizDay[e.id] !== gameDay() ? [{ label: "英文挑戰（答對 8 金）", fn: () => runQuiz(e) }] : [];
@@ -1825,6 +1948,10 @@ function talkNpc(e) {
   if (e.id === "t_mayor") {
     if (st === 36) return talk("鎮長海莉", ["Welcome to Seabreeze Town! 歡迎來到海風鎮！", "我是鎮長海莉。我聽說過你的商店喔！", "鎮上剛好有一間空店面，就在麵包店旁邊。", "要不要把商店搬來海風鎮？這裡的客人更多喔！"], [
       { label: "好！搬到海風鎮", fn: () => { S.flags.shopTown = true; applyFlags(); Sound.sfx("up"); toast("商店搬到海風鎮了！在麵包店右邊", "gold"); advanceMain(37); writeSave(); } }]);
+    if (st === 40) return talk("鎮長海莉", ["不好了！不好了！", "昨天晚上，一個穿黑衣服的壞蛋偷走了海風鎮的寶物：海之珍珠（pearl）！", "大家都叫他「黑影大盜」。他現在還在鎮上搗亂……", "拜託你，快去把他打倒！"], null, () => { advanceMain(41); Sound.sfx("alarm"); });
+    if (st === 41) return talk("鎮長海莉", S.weapon ? "黑影大盜就在鎮上！快去把他打倒！" : "你沒有武器嗎？先去鐵匠阿鋼那裡買一把吧！");
+    if (st >= 42 && st <= 46) return talk("鎮長海莉", "黑影大盜往西邊逃走了……拜託你把海之珍珠拿回來！");
+    if (st === 47) return talk("鎮長海莉", ["你把海之珍珠（pearl）拿回來了！", "Thank you! 你是海風鎮的英雄（hero）！", "這是全鎮送你的謝禮：500 金！"], null, () => { giveReward({ coins: 500 }); Sound.sfx("up"); advanceMain(48); });
     if (npcQuiz(e, "鎮長海莉")) return;
     return talk("鎮長海莉", pick(["海風鎮的海風最舒服了！", "有空常來玩喔！", S.flags.light ? "Thank you! 燈塔修好了，大家都很開心！" : "燈塔壞掉了，阿光很煩惱……"]));
   }
@@ -1855,6 +1982,17 @@ function talkNpc(e) {
     };
     return talk("麵包師小麥", st === 38 ? ["Good morning! 我是麵包師（baker）小麥。", "我的麵包（bread）一個 10 金，放到你的店裡可以賣 15 金喔！"] : pick(["剛出爐的 bread，好香喔！", "I like cake! 我最會做蛋糕了。"]), [
       { label: "買 1 個麵包（10 金）", fn: buy(1) }, { label: "買 5 個麵包（50 金）", fn: buy(5) }, { label: "英文挑戰", fn: () => { if (!npcQuiz(e, "麵包師小麥")) toast("今天已經挑戰過囉，明天再來"); } }, { label: "再見", alt: true }]);
+  }
+  // 第五章：風車村村長、奧丁之塔的守門石像
+  if (e.id === "chief") {
+    if (st === 43) return talk("村長阿風", ["Hello! 歡迎來到風車村（Windmill Village）！", "你在找一個穿黑衣服的人？我剛剛看到他往北邊跑了！", "北邊是奧丁之塔（Odin's Tower），塔門由一座石像守著。", "石像會問你英文問題，答對 3 題，門就會打開！", "我幫你把路上的大石頭搬開吧。"], null, () => { advanceMain(44); Sound.sfx("up"); });
+    if (npcQuiz(e, "村長阿風")) return;
+    return talk("村長阿風", st < 43 ? "風車村的風最舒服了！" : pick(["Windmill 就是風車！", "奧丁之塔在北邊，路上小心！", "有空來村子玩喔！"]));
+  }
+  if (e.id === "statue") {
+    if (st < 45) return talk("守門石像", "……（石像一動也不動）");
+    if (st > 45) return talk("守門石像", "勇者，塔門已經為你打開了。");
+    return talk("守門石像", ["我是奧丁之塔的守門石像。", `想進塔，就要答對我的 3 個英文問題！（已經答對 ${S.main.gate || 0} / 3 題）`], [{ label: "開始挑戰！", fn: gateQuiz }, { label: "等一下", alt: true }]);
   }
   if (e.id === "keeper") {
     if (st === 39) {
@@ -1910,6 +2048,15 @@ function talkNpc(e) {
   }
 }
 // 第三章：把做好的衣服送給村民，完成這一步主線
+function gateQuiz() {
+  askQuestion("gate", { force: true, label: `${(S.main.gate || 0) + 1}/3` }, (r) => {
+    if (r === "none") return toast("現在沒有題目可以出，請老師檢查單字表", "bad");
+    if (r === "wrong") return talk("守門石像", `答錯了！再想想看。（已經答對 ${S.main.gate || 0} / 3 題）`, [{ label: "再試一次", fn: gateQuiz }, { label: "等一下", alt: true }]);
+    S.main.gate = (S.main.gate || 0) + 1; markDirty();
+    if (S.main.gate < 3) return gateQuiz();
+    talk("守門石像", ["答對 3 題了！你有資格進入奧丁之塔。", "（轟隆隆……塔門打開了）", "黑影大盜就在塔頂，小心！"], null, () => { Sound.sfx("up"); advanceMain(46); });
+  });
+}
 function giftClothes(name, item, thanks, coins) {
   talk(name, `這是要送我的${ITEMS[item].zh}（${ITEMS[item].en}）嗎？`, [
     { label: `送給${name}`, fn: () => { addItem(item, -1); talk(name, [...thanks, `這是謝禮：${coins} 金。`], null, () => { giveReward({ coins }); Sound.sfx("up"); advanceMain(S.main.step + 1); }); } },
@@ -2648,7 +2795,7 @@ const showMenu = (on) => { $("menu-btns").hidden = !on; $("menu-toggle").setAttr
 $("menu-toggle").addEventListener("click", () => { Sound.init(); Sound.sfx("click"); showMenu($("menu-btns").hidden); });
 document.querySelectorAll("#menu-btns button").forEach((b) => b.addEventListener("click", () => {
   Sound.init(); Sound.sfx("click"); showMenu(false);
-  ({ map: () => openMap(), bag: openBag, quests: openQuests, words: openWords, settings: openSettings, help: () => openHelp(),
+  ({ map: () => openMap(), bag: openBag, quests: openQuests, words: openWords, dex: () => openDex(), settings: openSettings, help: () => openHelp(),
      logout: () => talk("登出", "要存檔並登出嗎？\n下次點自己的名字，就能從現在的進度繼續玩。", [{ label: "存檔並登出", fn: logout }, { label: "繼續玩", alt: true }]) })[b.dataset.open]();
 }));
 
@@ -2724,7 +2871,7 @@ function maybeScheduleRaid() {
     if (!late) startRaid(false);
   }
 }
-function foes() { return raid && scene.name === "village" ? raid.animals : scene.name === "forest" ? mobs : []; }
+function foes() { if (boss && boss.sc === scene.name && !boss.gone) return [boss]; return raid && scene.name === "village" ? raid.animals : scene.name === "forest" ? mobs : []; }
 const liveFoe = (a) => !(a.delay > 0) && a.state !== "flee" && !a.gone;
 function animalInRange() {
   const range = S.weapon ? WEAPONS[S.weapon].range : 22;
@@ -2739,7 +2886,7 @@ function animalInRange() {
 let attackCd = 0, swing = 0;
 function attackAnimal(a) {
   if (!a || a.state === "flee" || attackCd > 0) return;
-  if (!S.weapon) { say(a, "哼！不怕你！", 1.5, true); return toast("沒有武器趕不走！到工匠阿木那裡買一把", "bad"); }
+  if (!S.weapon) { say(a, "哼！不怕你！", 1.5, true); return toast(`沒有武器趕不走！到${S.flags.shopTown ? "鐵匠阿鋼" : "工匠阿木"}那裡買一把`, "bad"); }
   const w = WEAPONS[S.weapon];
   attackCd = w.cd;
   const dx = a.x - player.x, dy = a.y - player.y;
@@ -2750,6 +2897,7 @@ function attackAnimal(a) {
 }
 function hurtFoe(a, dmg, col) {
   if (!liveFoe(a)) return;
+  if (a.boss) return hurtBoss(a, dmg, col);
   a.hp -= dmg; a.hitT = 0.25; Sound.sfx("hit"); burst(a.x, a.y - 6, col);
   const dx = a.x - player.x, dy = a.y - player.y, d = Math.hypot(dx, dy) || 1, nx = a.x + dx / d * 6, ny = a.y + dy / d * 6;
   if (!MOBS[a.kind] || !blocked(nx, ny)) { a.x = nx; a.y = ny; }
@@ -2757,6 +2905,146 @@ function hurtFoe(a, dmg, col) {
   const rw = foeDef(a).reward; S.coins += rw; Sound.sfx("coin"); popAt(a.x, a.y - 10, "coin", `+${rw}`); markDirty();
   if (MOBS[a.kind]) { a.gone = true; burst(a.x, a.y - 6, "#b07ae0"); return; }
   a.state = "flee"; raid.scared++; say(a, "哇！快逃！", 1.6, true);
+}
+
+/* ---------------- 第五章：黑影大盜（鎮上打一次，塔頂決戰） ----------------
+   血量掉到 shields 的門檻會張開護盾；護盾要答對英文題才打得破。沒有存檔，離開登入後重來。 */
+let boss = null;
+const BOSS_LOOK = { hair: "#1a1a22", shirt: "#3a2a5a", pants: "#15121c" };
+const BOSS_TAUNT = ["哈哈哈！抓不到我！", "珍珠是我的！", "Too slow! 太慢了！", "嘿！看招！"];
+function spawnBoss(sc) {
+  const final = sc === "towertop", hp = final ? 16 : 8, [tx, ty] = final ? [10, 5] : [20, 14];
+  boss = { boss: true, sc, kind: "thief", x: tx * T + 8, y: ty * T + 12, hp, shields: final ? [12, 8, 4] : [4], shield: false,
+    state: "come", t: 0, hitT: 0, dir: -1, frozen: 0, cd: 2, intro: 1.5, speed: final ? 34 : 28, def: { name: "黑影大盜", hp, reward: 0 } };
+  say(boss, final ? "你竟然追到塔頂來了！" : "哈哈哈！我是黑影大盜！", 2.5, true);
+}
+function updateBoss(dt) {
+  const st = S.main.step, want = st === 41 ? "town" : st === 46 ? "towertop" : null;
+  if (!want) { boss = null; return; }
+  if ((!boss || boss.sc !== want) && scene.name === want) spawnBoss(want);
+  const b = boss;
+  if (!b || b.gone || b.sc !== scene.name) return;
+  b.t += dt; if (b.hitT > 0) b.hitT -= dt; if (b.cd > 0) b.cd -= dt;
+  if (b.frozen > 0) { b.frozen -= dt; b.moving = false; return; }
+  if (b.intro > 0) { b.intro -= dt; return; }
+  const dx = player.x - b.x, dy = player.y - b.y, d = Math.hypot(dx, dy) || 1;
+  if (Math.abs(dx) > 0.5) b.dir = dx > 0 ? 1 : -1;
+  b.moving = d > 16;
+  if (b.moving) { const sp = b.speed * dt, nx = b.x + dx / d * sp, ny = b.y + dy / d * sp; if (!blocked(nx, b.y)) b.x = nx; if (!blocked(b.x, ny)) b.y = ny; return; }
+  if (b.cd > 0) return;
+  // 撞到玩家：把玩家推開（不扣錢，只是礙事）
+  b.cd = 1.6; Sound.sfx("hit"); shakeT = 0.25; say(b, pick(BOSS_TAUNT), 1.5, true);
+  for (let k = 0; k < 7; k++) { const nx = player.x + dx / d * 4, ny = player.y + dy / d * 4; if (blocked(nx, ny)) break; player.x = nx; player.y = ny; }
+}
+function hurtBoss(a, dmg, col) {
+  if (a.shield) { Sound.sfx("hit"); burst(a.x, a.y - 8, "#b07ae0"); say(a, "沒用的！", 1, true); return breakShield(a); }
+  a.hp = Math.max(0, a.hp - dmg); a.hitT = 0.25; Sound.sfx("hit"); burst(a.x, a.y - 8, col);
+  const dx = a.x - player.x, dy = a.y - player.y, d = Math.hypot(dx, dy) || 1, nx = a.x + dx / d * 8, ny = a.y + dy / d * 8;
+  if (!blocked(nx, ny)) { a.x = nx; a.y = ny; }
+  if (a.shields.length && a.hp <= a.shields[0]) {
+    a.hp = a.shields.shift(); a.shield = true; say(a, "黑影護盾！", 1.5, true);
+    return toast("黑影大盜張開了紫色護盾！再攻擊他會出英文題，答對就能打破", "bad");
+  }
+  if (a.hp > 0) return say(a, "好痛！", 1, true);
+  a.gone = true; burst(a.x, a.y - 8, "#3a2a5a"); burst(a.x, a.y - 8, "#ffd84a");
+  if (a.sc === "town") talk("黑影大盜", ["可惡……你很厲害嘛！", "不過海之珍珠（pearl）是我的！", "有本事就到奧丁之塔（Odin's Tower）來拿吧！哈哈哈！"], null, () => {
+    advanceMain(42); toast("黑影大盜往西邊逃走了！海風鎮西邊的路打開了", "gold");
+  });
+  else talk("黑影大盜", ["哇啊啊！我輸了……", "好啦好啦，海之珍珠（pearl）還給你……", "I'm sorry! 我再也不敢了！"], null, () => {
+    giveReward({ coins: 100 }); S.flags.pearl = true; advanceMain(47); toast("拿回海之珍珠了！還撿到 100 金。帶回海風鎮交給鎮長海莉", "gold");
+  });
+}
+function breakShield(a) {
+  if (modalOpen() || a.asking) return;
+  a.asking = true;
+  askQuestion("boss", { force: true }, (r) => {
+    a.asking = false;
+    if (r === "wrong") return toast("答錯了，護盾還在！再攻擊一次會再出題", "bad");
+    a.shield = false; burst(a.x, a.y - 8, "#ffffff"); burst(a.x, a.y - 8, "#b07ae0"); toast("護盾破了！快攻擊！", "gold");
+  });
+}
+
+/* ---------------- 小精靈與圖鑑 ---------------- */
+// 每次進到一個區域，換一批（最多 2 隻）小精靈；沒收服過的比較常出現。不存檔
+function spawnCritters(sc) {
+  sc.ents = sc.ents.filter((e) => e.type !== "critter");
+  const kinds = Object.keys(CRITTERS).filter((k) => CRITTERS[k].area === sc.name);
+  if (!kinds.length) return;
+  const fresh = kinds.filter((k) => !S.dex[k]);
+  for (let n = 0; n < 2; n++) {
+    const kind = fresh.length && rand() < 0.7 ? pick(fresh) : pick(kinds);
+    for (let k = 0; k < 60; k++) {
+      const tx = randInt(1, sc.w - 2), ty = randInt(1, sc.h - 2);
+      if (sc.solid[ty * sc.w + tx] || Math.hypot(tx * T + 8 - player.x, ty * T + 12 - player.y) < 5 * T) continue;
+      if (sc.warps.some((w) => tx >= w.x - 1 && tx <= w.x + w.w && ty >= w.y - 1 && ty <= w.y + w.h)) continue;
+      addEnt(sc, { id: `cr_${kind}_${n}`, type: "critter", walker: true, kind, name: CRITTERS[kind].en, tx, ty, home: { x: tx, y: ty }, px: tx * T + 8, py: ty * T + 12, dir: "down", wait: rand() * 2 });
+      break;
+    }
+  }
+}
+function catchCritter(e) {
+  const c = CRITTERS[e.kind], sc = scene;
+  e.wait = 99; e.goal = null; e.moving = false;
+  askQuestion("catch", { force: true, label: c.en }, (r) => {
+    if (r === "none") { e.wait = 1; return; }
+    sc.ents = sc.ents.filter((x) => x !== e);
+    burst(e.px, e.py - 6, r === "correct" ? "#ffd84a" : "#ffffff");
+    if (r === "wrong") return toast(`${c.en}（${c.zh}）跑走了！下次再試試看`, "bad");
+    const first = !S.dex[e.kind];
+    S.dex[e.kind] = (S.dex[e.kind] || 0) + 1; giveReward({ coins: first ? 30 : 10 }); writeSave();
+    if (first) showDexCard(e.kind, true); else toast(`又收服了一隻 ${c.en}！獲得 10 金`, "gold");
+  });
+}
+function showDexCard(kind, isNew = false) {
+  const c = CRITTERS[kind];
+  openModal(`${isNew ? "" : closeBtn}<h2>${isNew ? "收服成功！新的小精靈" : "圖鑑"}</h2>
+    <img class="dex-big" src="${critterImg(kind).toDataURL()}" alt="">
+    <p class="say" style="text-align:center"><b style="font-size:24px">${c.en}</b>　${c.zh}<br>${esc(c.say)} <button class="speak" data-act="say">聽發音</button><br><span class="muted">${c.sayZh}</span></p>
+    ${isNew ? `<p class="muted" style="text-align:center">圖鑑 ${Object.keys(S.dex).length} / ${Object.keys(CRITTERS).length}・獲得 30 金</p>` : `<p class="muted" style="text-align:center">已經收服 ${S.dex[kind]} 隻</p>`}
+    <div class="btn-row next"><button class="btn" data-act="ok">${isNew ? "太好了！" : "回圖鑑"}</button></div>`,
+    { __closable: !isNew, say: () => speak(c.say, true), ok: () => (isNew ? closeModal() : openDex()) });
+  speak(c.en);
+}
+function openDex(tab = "dex") {
+  const all = Object.keys(CRITTERS), got = all.filter((k) => S.dex[k]);
+  const tabs = `<div class="map-tabs"><button class="btn small ${tab === "dex" ? "" : "alt"}" data-act="t_dex">小精靈 ${got.length}/${all.length}</button><button class="btn small ${tab === "badge" ? "" : "alt"}" data-act="t_badge">徽章 ${S.badges.length}/${GYMS.length}</button></div>`;
+  const h = { __closable: true, t_dex: () => openDex("dex"), t_badge: () => openDex("badge") };
+  let body;
+  if (tab === "dex") {
+    body = `<p class="muted">小精靈白天會在各個地方散步。靠近按「收服」，答對英文題就能收進圖鑑！</p><div class="dex-grid">${all.map((k) => {
+      const c = CRITTERS[k], has = S.dex[k];
+      if (has) h["c_" + k] = () => showDexCard(k);
+      return `<div class="dex-card ${has ? "" : "unk"}" ${has ? `data-act="c_${k}"` : ""}><img src="${critterImg(k).toDataURL()}" alt=""><b>${has ? c.en : "???"}</b><br>${has ? c.zh : `出沒：${AREA_NAME[c.area]}`}</div>`;
+    }).join("")}</div>`;
+  } else {
+    body = `<p class="muted">每位館主都在不同的地方。答對一題，館主少一顆心；答錯一題，你少一顆心。</p><div class="dex-grid">${GYMS.map((gm) => {
+      const won = S.badges.includes(gm.id), open = S.main.step >= gm.need;
+      return `<div class="dex-card ${won ? "" : "unk"}"><img src="${badgeImg(gm).toDataURL()}" alt=""><b>${won ? gm.badge : "???"}</b><br>${won ? gm.badgeEn : open ? `${AREA_NAME[gm.sc]}的${gm.name}` : "主線再前進一些才開放"}</div>`;
+    }).join("")}</div>`;
+  }
+  openModal(`${closeBtn}<h2>圖鑑</h2>${tabs}${body}`, h);
+}
+function talkGym(gm) {
+  if (S.main.step < gm.need) return talk(gm.name, [gm.hi, "你現在還不夠厲害喔！主線再前進一些，再來挑戰我吧。"]);
+  const won = S.badges.includes(gm.id);
+  talk(gm.name, won ? [`你已經拿到「${gm.badge}」了！`, "要不要再比一場練習賽？贏了有 20 金。"] : [gm.hi, `打敗我，就能得到「${gm.badge}」（${gm.badgeEn}）！`, `規則：答對一題，我少一顆心；答錯一題，你少一顆心。我有 ${gm.hp} 顆心，你有 3 顆。`],
+    [{ label: won ? "再比一場" : "開始對戰！", fn: () => gymBattle(gm, gm.hp, 3) }, { label: "下次吧", alt: true }]);
+}
+function gymBattle(gm, lh, ph) {
+  const hearts = (n) => "♥".repeat(n);
+  askQuestion("gym", { force: true, label: `${gm.name} ${hearts(lh)}／你 ${hearts(ph)}` }, (r) => {
+    if (r === "none") return toast("現在沒有題目可以出，請老師檢查單字表", "bad");
+    if (r === "correct") lh--; else ph--;
+    if (lh <= 0) {
+      const first = !S.badges.includes(gm.id);
+      if (first) S.badges.push(gm.id);
+      giveReward({ coins: first ? gm.reward : 20 }); writeSave();
+      return talk(gm.name, first ? ["你贏了！你的英文真厲害！", `這是「${gm.badge}」（${gm.badgeEn}），送給你！`, `另外還有 ${gm.reward} 金。徽章可以在「選單 → 圖鑑 → 徽章」看到喔。`] : ["你又贏了！真不錯！", "練習賽獎金 20 金。"], null, () => { if (first) { Sound.sfx("up"); toast(`得到「${gm.badge}」！徽章 ${S.badges.length} / ${GYMS.length}`, "gold"); } });
+    }
+    if (ph <= 0) return talk(gm.name, ["哈哈，這次是我贏了！", "多練習單字，隨時都可以再來挑戰我！"]);
+    toast(r === "correct" ? `答對了！${gm.name}少一顆心` : "答錯了，你少一顆心", r === "correct" ? "good" : "bad");
+    setTimeout(() => gymBattle(gm, lh, ph), 300);
+  });
 }
 
 /* ---------------- 森林怪物 ---------------- */
@@ -2786,9 +3074,10 @@ function updateMobs(dt) {
 }
 
 /* ---------------- 地圖：看整個區域、自己在哪裡、目標在哪裡 ---------------- */
-const AREA_NAME = { village: "村子", forest: "森林", beach: "海邊", mine: "礦坑", town: "海風鎮" };
+const AREA_NAME = { village: "村子", forest: "森林", beach: "海邊", mine: "礦坑", town: "海風鎮", windmill: "風車村", tower: "奧丁之塔", towertop: "塔頂" };
 // 每到一個地方會跳出的地名（商店在村子裡，不另外跳）
-const AREA_TITLE = { village: ["橡果村", "Acorn Village"], forest: ["綠葉森林", "Green Forest"], beach: ["貝殼海灘", "Shell Beach"], mine: ["老礦坑", "Old Mine"], town: ["海風鎮", "Seabreeze Town"] };
+const AREA_TITLE = { village: ["橡果村", "Acorn Village"], forest: ["綠葉森林", "Green Forest"], beach: ["貝殼海灘", "Shell Beach"], mine: ["老礦坑", "Old Mine"], town: ["海風鎮", "Seabreeze Town"],
+  windmill: ["風車村", "Windmill Village"], tower: ["奧丁之塔", "Odin's Tower"], towertop: ["塔頂", "Tower Top"] };
 let lastPlace = null;
 function showPlace(name) {
   const place = name === "shop" ? homeArea() : name;
@@ -2798,16 +3087,16 @@ function showPlace(name) {
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");   // 重新播放動畫
 }
 const BLD_NAME = { b_shop: ["商店", "擺貨賣東西"], b_mayor: ["村長家", "主線任務"], b_work: ["工匠", "升級・買武器"], b_hut: ["漁夫小屋", ""],
-  b_townhall: ["鎮公所", ""], b_bakery: ["麵包店", ""], b_myshop: ["你的商店", "擺貨賣東西"], b_smith: ["鐵匠鋪", ""], b_light: ["燈塔", ""] };   // 門口有人物說明的，建築就只寫名字
+  b_townhall: ["鎮公所", ""], b_bakery: ["麵包店", ""], b_myshop: ["你的商店", "擺貨賣東西"], b_smith: ["鐵匠鋪", ""], b_light: ["燈塔", ""], b_tower: ["奧丁之塔", ""] };   // 門口有人物說明的，建築就只寫名字
 const NPC_ROLE = { mayor: "主線任務", craft: "升級・武器", granny: "種子・訂單", tailor: "做衣服", fisher: "釣魚", wheel: "交通工具", mage: "學魔法",
-  captain: "搭船 30 金", captain_t: "搭船・交通工具", t_mayor: "主線任務", keeper: "修燈塔", smith: "升級・武器", market: "種子・訂單", baker: "賣麵包" };
+  captain: "搭船 30 金", captain_t: "搭船・交通工具", t_mayor: "主線任務", keeper: "修燈塔", smith: "升級・武器", market: "種子・訂單", baker: "賣麵包", chief: "風車村村長", statue: "守門", gym1: "道館館主", gym2: "道館館主", gym3: "道館館主", gym4: "道館館主", gym5: "道館館主" };
 const homeArea = () => S.flags.shopTown ? "town" : "village";   // 商店在哪一區（第四章會搬到海風鎮）
 const homeDoor = () => (S.flags.shopTown ? scenes.town.ents.find((e) => e.id === "b_myshop") : scenes.village.ents.find((e) => e.id === "b_shop")).door;
 const mapHere = () => scene.name === "shop" ? homeArea() : scene.name;   // 在商店裡就看商店所在的區域
 // full=false 是右上角的小地圖：只畫地形、建築、目標星星和你
 function drawMap(cv, name, s, full) {
   const here = mapHere(), sc = scenes[name];
-  const open = ["village", "forest", ...(S.flags.beach ? ["beach"] : []), ...(S.flags.mine ? ["mine"] : []), ...(S.flags.town ? ["town"] : [])];
+  const open = ["village", "forest", ...(S.flags.beach ? ["beach"] : []), ...(S.flags.mine ? ["mine"] : []), ...(S.flags.town ? ["town"] : []), ...(S.main.step >= 42 ? ["windmill"] : []), ...(S.main.step >= 44 ? ["tower"] : []), ...(S.main.step >= 46 ? ["towertop"] : [])];
   const W = sc.w * s, H = sc.h * s, k = 3;   // 畫成 3 倍解析度，字在平板上才清楚
   cv.width = W * k; cv.height = H * k;
   const c = cv.getContext("2d"); c.scale(k, k); c.imageSmoothingEnabled = false;
@@ -2822,7 +3111,7 @@ function drawMap(cv, name, s, full) {
     c.fillStyle = bg; c.fillRect(x, y, w, lh); c.fillStyle = fg; c.textBaseline = "top"; c.fillText(text, x + 3, y + 2);
   };
   for (const e of sc.ents) {
-    if (e.type === "building") { c.fillStyle = e.roof; c.fillRect(e.tx * s, e.ty * s, e.w * s, e.h * s); const b = BLD_NAME[e.id]; if (b) label(full && b[1] ? `${b[0]}：${b[1]}` : b[0], (e.tx + e.w / 2) * s, (e.ty + e.h / 2) * s - lh / 2, "#2b1d14"); }
+    if (e.type === "building" || e.type === "tower") { c.fillStyle = e.roof; c.fillRect(e.tx * s, e.ty * s, e.w * s, e.h * s); const b = BLD_NAME[e.id]; if (b) label(full && b[1] ? `${b[0]}：${b[1]}` : b[0], (e.tx + e.w / 2) * s, (e.ty + e.h / 2) * s - lh / 2, "#2b1d14"); }
   }
   if (full) for (const e of sc.ents) if (e.type === "npc" && !e.walker && entVisible(e)) { c.fillStyle = "#2b1d14"; c.fillRect(e.tx * s + 3, e.ty * s + 3, 6, 6); label(NPC_ROLE[e.id] ? `${e.name}：${NPC_ROLE[e.id]}` : e.name, (e.tx + 0.5) * s, e.ty * s - 17, "#3a6ab0"); }
   if (full) for (const w of sc.warps) if (open.includes(w.to)) label("往" + AREA_NAME[w.to], (w.x + w.w / 2) * s, w.y * s, "#2a7a3a");
@@ -2832,7 +3121,7 @@ function drawMap(cv, name, s, full) {
     const tsc = t.sc === "shop" ? homeArea() : t.sc, te = t.sc === "shop" ? { tx: homeDoor().x, ty: homeDoor().y, w: 1, h: 1 } : t.e;
     let pt = null;
     if (tsc === name) pt = { x: (te.tx + te.w / 2) * s, y: (te.ty + te.h / 2) * s };
-    else { const w = sc.warps.find((x) => x.to === tsc) || sc.warps.find((x) => x.to === "village"); if (w) pt = { x: (w.x + w.w / 2) * s, y: w.y * s + (w.y > sc.h / 2 ? -14 : 30) }; }   // 星星放在出口名字旁邊
+    else { const w = warpToward(sc, tsc); if (w) pt = { x: (w.x + w.w / 2) * s, y: w.y * s + (w.y > sc.h / 2 ? -14 : 30) }; }   // 星星放在出口名字旁邊
     if (pt) { c.fillStyle = "#ffd84a"; c.strokeStyle = "#2b1d14"; c.lineWidth = 2; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 5 : 11, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(pt.x + Math.cos(a) * r, pt.y + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); }
   }
   if (name === here) {
@@ -2888,6 +3177,15 @@ function castSkill(id, ok) {
 }
 function drawAnimal(a, cx, cy) {
   if (a.delay > 0) return;
+  if (a.boss) {
+    const x = Math.round(a.x - cx), y = Math.round(a.y - cy);
+    if (!(a.hitT > 0 && Math.floor(a.t * 20) % 2)) drawChar(BOSS_LOOK, a.x, a.y, a.dir < 0 ? "left" : "right", a.moving && !(a.frozen > 0), a.t, cx, cy);
+    P(g, x - 5, y - 11, "#15121c", 10, 2);   // 黑色面罩
+    if (a.frozen > 0) { g.fillStyle = "rgba(159,216,255,0.45)"; g.fillRect(x - 8, y - 18, 16, 18); }
+    if (a.shield) { g.strokeStyle = "rgba(176,122,224,0.9)"; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y - 8, 13 + Math.sin(clock * 6), 0, Math.PI * 2); g.stroke(); }
+    P(g, x - 11, y - 24, "#2b1d14", 22, 4); P(g, x - 10, y - 23, a.shield ? "#b07ae0" : "#e0281c", Math.round(20 * a.hp / a.def.hp), 2);
+    return;
+  }
   const x = Math.round(a.x - cx), y = Math.round(a.y - cy), f = a.dir < 0, flash = a.hitT > 0;
   const R = (px, py, col, w = 1, h = 1) => P(g, f ? x - px - w : x + px, y + py, flash ? "#ffffff" : a.frozen > 0 && col !== "#1a1a1a" ? "#9fd8ff" : col, w, h);
   const bob = (a.state === "eat" ? Math.round(Math.sin(a.t * 14)) : Math.floor(a.t * 8) % 2);
@@ -2935,7 +3233,7 @@ function updateSpeeches(dt) {
 let chatterT = 3;
 function updateChatter(dt) {
   chatterT -= dt;
-  const ws = scene.ents.filter((e) => e.walker && entVisible(e) && Math.abs(e.px - player.x) < VW / 2 && Math.abs(e.py - player.y) < VH / 2);
+  const ws = scene.ents.filter((e) => e.walker && e.type === "npc" && entVisible(e) && Math.abs(e.px - player.x) < VW / 2 && Math.abs(e.py - player.y) < VH / 2);
   // 玩家經過時打招呼
   for (const w of ws) {
     if (Math.hypot(w.px - player.x, w.py - player.y) < 26 && (w.greetAt || -99) < clock - 40 && !speeches.some((x) => x.who === w)) { w.greetAt = clock; say(w, pick(GREETS), 2.2); }
@@ -2965,6 +3263,9 @@ function enterScene(name, tx, ty, dir) {
   player.x = tx * T; player.y = ty * T; if (dir) player.dir = dir;
   walkPath = null; walkTarget = null;
   customers = []; markDirty();
+  spawnCritters(scene);
+  if (name === "windmill" && S.main.step === 42) setTimeout(() => advanceMain(43), 400);
+  if (name === "tower" && S.main.step === 44) setTimeout(() => advanceMain(45), 400);
   if (name === "forest" && S.main.step >= MOBS_FROM && !S.skills.length) setTimeout(() => toast("森林裡有怪物！先去找入口旁的魔法師學魔法", "gold"), 600);
 }
 function applyFlags() {
@@ -2986,6 +3287,16 @@ function applyFlags() {
     rect(v, 35, 0, 36, 0, S.flags.mine ? TILE.PATH : TILE.TREE); rect(v, 35, 1, 36, 1, S.flags.mine ? TILE.PATH : TILE.ROCK);
     const sm = v.ents.find((e) => e.id === "sign_mine"); if (sm) sm.text = S.flags.mine ? "↑ 老礦坑" : "↑ 老礦坑（入口被大石頭擋住了）";
     rebuildSolid(v);
+  }
+  // 第五章：海風鎮西路（追黑影大盜後開）、風車村北路（問過村長阿風後開）、塔門（石像的題目答完後開）
+  const st = S.main.step, tw5 = scenes.town, wm = scenes.windmill, tr = scenes.tower;
+  if (tw5 && wm && tr) {
+    rect(tw5, 0, 11, 0, 12, st >= 42 ? TILE.PATH : TILE.TREE);
+    tw5.ents.find((e) => e.id === "sign_west").text = st >= 42 ? "← 風車村" : "← 風車村（路被樹擋住了）";
+    rect(wm, 19, 0, 20, 0, st >= 44 ? TILE.PATH : TILE.TREE); rect(wm, 19, 1, 20, 1, st >= 44 ? TILE.PATH : TILE.ROCK);
+    wm.ents.find((e) => e.id === "sign_north").text = st >= 44 ? "↑ 奧丁之塔" : "↑ 奧丁之塔（路被大石頭擋住了，先問問村長阿風）";
+    tr.ents.find((e) => e.id === "b_tower").closed = st < 46;
+    rebuildSolid(tw5); rebuildSolid(wm); rebuildSolid(tr);
   }
   const m = scenes.mine;
   if (m) {
@@ -3011,7 +3322,7 @@ function entVisible(e) {
   if (e.type === "lost") return S.main.step === 7 && S.main.foxStarted && !S.main.found[e.idx];
   return true;
 }
-const INTERACTIVE = new Set(["npc", "node", "shelf", "counter", "bed", "board", "sign", "lost", "bench", "dock", "plot", "clock", "stall", "bikes", "cart"]);
+const INTERACTIVE = new Set(["critter", "npc", "node", "shelf", "counter", "bed", "board", "sign", "lost", "bench", "dock", "plot", "clock", "stall", "bikes", "cart"]);
 function findTarget() {
   const an = animalInRange(); if (an) return { type: "animal", a: an, tx: an.x / T - 0.5, ty: an.y / T - 1, w: 1, h: 1 };
   const [vx, vy] = DIRV[player.dir];
@@ -3028,7 +3339,7 @@ function findTarget() {
   }
   return best;
 }
-const A_LABEL = { cart: "礦車", stall: "種子店", bikes: "車行", animal: "攻擊", npc: "對話", shelf: "貨架", counter: "收銀台", bed: "睡覺", board: "任務板", sign: "看看", lost: "撿起", bench: "製作", dock: "釣魚", bed: "休息", clock: "時鐘" };
+const A_LABEL = { critter: "收服", cart: "礦車", stall: "種子店", bikes: "車行", animal: "攻擊", npc: "對話", shelf: "貨架", counter: "收銀台", bed: "睡覺", board: "任務板", sign: "看看", lost: "撿起", bench: "製作", dock: "釣魚", bed: "休息", clock: "時鐘" };
 function targetLabel(e) {
   if (!e) return "互動";
   if (e.type === "node") return e.kind === "chest" ? "打開" : NODE_KINDS[e.kind].verb;
@@ -3049,6 +3360,7 @@ function objectiveText() {
   if (st === 19) return `${MAIN[19]}（${Math.min(3, S.inv.iron || 0)}/3）`;
   if (st === 20) return `${MAIN[20]}（鐵礦 ${Math.min(5, S.inv.iron || 0)}/5・木材 ${Math.min(10, S.inv.wood || 0)}/10）`;
   if (st === 27) return `${MAIN[27]}（${Math.min(4, S.main.cotton || 0)}/4）`;
+  if (st === 45) return `${MAIN[45]}（${S.main.gate || 0}/3）`;
   return MAIN[Math.min(st, MAIN.length - 1)];
 }
 function objectiveHint() {
@@ -3068,12 +3380,14 @@ function objectiveHint() {
   if (st === 28 && (S.inv.shirt || 0) >= 1) return "襯衫做好了！打開背包，按襯衫的「穿上 wear」";
   if (GIFTS[st] && (S.inv[GIFTS[st][0]] || 0) >= 1) return `${ITEMS[GIFTS[st][0]].zh}做好了！跟著箭頭拿去送`;
   if (st === 33 && (worn() === "coat" || worn() === "jacket")) return "穿好了！去找村長參加冬日祭典";
+  if (st === 41 && !S.weapon) return "你還沒有武器！先去鐵匠阿鋼那裡買一把";
+  if (st === 41 && scene.name !== "town") return "黑影大盜在海風鎮搗亂，快回去！";
   return MAIN_HINT[st];
 }
 // 海風鎮只能搭船：目標在對岸時，先帶去找船長
 function objectiveTarget() {
   const t = mainTarget(); if (!t || !t.e) return t;
-  const far = (sc) => sc === "town" || (sc === "shop" && S.flags.shopTown);
+  const far = (sc) => ["town", "windmill", "tower", "towertop"].includes(sc) || (sc === "shop" && S.flags.shopTown);
   if (far(t.sc) && !far(scene.name)) return { sc: "beach", e: scenes.beach.ents.find((x) => x.id === "captain") };
   if (!far(t.sc) && far(scene.name)) return { sc: "town", e: scenes.town.ents.find((x) => x.id === "captain_t") };
   return t;
@@ -3135,6 +3449,15 @@ function mainTarget() {
     case 36: return find("town", "t_mayor");
     case 37: return find("shop", "counter");
     case 38: return find("town", ["smith", "market", "baker"].find((id) => !(S.main.met || []).includes(id)) || "t_mayor");
+    case 40: case 47: return find("town", "t_mayor");
+    case 41: {
+      if (!S.weapon) return find("town", "smith");
+      if (boss && !boss.gone && boss.sc === scene.name) return { sc: "town", e: { tx: boss.x / T - 0.5, ty: boss.y / T - 1.2, w: 1, h: 1 } };
+      return find("town", "t_mayor");
+    }
+    case 42: case 43: return find("windmill", "chief");
+    case 44: case 45: return find("tower", "statue");
+    case 46: return boss && !boss.gone && boss.sc === scene.name ? { sc: "towertop", e: { tx: boss.x / T - 0.5, ty: boss.y / T - 1.2, w: 1, h: 1 } } : { sc: "towertop", e: { tx: 9.5, ty: 5, w: 1, h: 1 } };
     case 39: return has({ iron: 5, coal: 3 }) ? find("town", "keeper") : nearestNode((S.inv.iron || 0) < 5 ? "iron" : "coal", "town");
     case 28: return worn() === "shirt" ? find("village", "tailor") : (S.inv.shirt || 0) >= 1 ? null : clothTarget("shirt", "village", "tailor");
     case 33: return worn() === "coat" || worn() === "jacket" ? find("village", "mayor") : (S.inv.coat || S.inv.jacket) ? null : clothTarget("jacket", "village", "mayor");
@@ -3143,10 +3466,19 @@ function mainTarget() {
     default: return null;
   }
 }
+function warpToward(from, to) {
+  let q = from.warps.map((w) => [w, w.to]); const seen = new Set([from.name]);
+  while (q.length) {
+    const nq = [];
+    for (const [first, at] of q) { if (at === to) return first; if (seen.has(at) || !scenes[at]) continue; seen.add(at); for (const w of scenes[at].warps) nq.push([first, w.to]); }
+    q = nq;
+  }
+  return from.warps.find((x) => x.to === "village");
+}
 function arrowPoint() {
   const t = objectiveTarget(); if (!t || !t.e) return null;
   if (t.sc === scene.name) { const c = entCenter(t.e); return { x: c.x, y: t.e.ty * T - 4 }; }
-  const w = scene.warps.find((x) => x.to === t.sc) || scene.warps.find((x) => x.to === "village"); if (!w) return null;
+  const w = warpToward(scene, t.sc); if (!w) return null;
   return { x: (w.x + w.w / 2) * T, y: w.y * T - 2 };
 }
 
@@ -3198,11 +3530,19 @@ function drawEnt(e, cx, cy) {
   const x = e.tx * T - cx, y = e.ty * T - cy;
   switch (e.type) {
     case "building": return drawBuilding(e, x, y);
+    case "tower": return drawTower(e, Math.round(x), Math.round(y));
+    case "windmill": return drawWindmill(Math.round(x), Math.round(y));
     case "boat": {
       const bx = Math.round(x), by = Math.round(y + Math.sin(clock * 2) * 1.2);   // 隨浪輕輕晃
       P(g, bx + 4, by + 18, "#5a3a20", 56, 8); P(g, bx + 8, by + 26, "#4a2c18", 48, 4); P(g, bx + 4, by + 18, "#8b5a2b", 56, 3);
       P(g, bx + 31, by - 14, "#5a3a20", 2, 32); P(g, bx + 14, by - 12, "#f4f4f8", 16, 26); P(g, bx + 34, by - 8, "#e8e8f0", 12, 20); P(g, bx + 14, by + 4, "#c8d0e0", 16, 2);
       P(g, bx + 33, by - 18, "#d03a3a", 8, 5); return;
+    }
+    case "critter": {
+      if (!entVisible(e)) return;
+      const bob = e.moving ? Math.floor((e.anim || 0) * 8) % 2 : Math.round(Math.sin(clock * 3 + e.home.x) * 0.6);
+      g.fillStyle = "#0003"; g.fillRect(Math.round(x) + 4, Math.round(y) + 14, 8, 2);
+      g.drawImage(critterImg(e.kind, e.dir === "left"), Math.round(x), Math.round(y) - bob); return;
     }
     case "npc": {
       if (e.fox) { g.drawImage(FOX, x, y + 1 + (Math.sin(clock * 3) > 0.6 ? -1 : 0)); return; }
@@ -3306,6 +3646,26 @@ function drawBuilding(e, x, y) {
   P(g, dx + 2, y + roofH + 6, "#4a2c18", 12, 26); P(g, dx + 3, y + roofH + 7, e.closed ? "#6b4226" : "#8b5a2b", 10, 25); P(g, dx + 10, y + roofH + 18, "#e0c040", 2, 2);
   if (e.sign) { P(g, dx - 6, y + roofH - 9, "#5a3a20", 28, 9); P(g, dx - 5, y + roofH - 8, "#f4e9d0", 26, 7); drawTinyText(e.sign, dx - 3, y + roofH - 7); }
   if (damaged) { P(g, x + 5, y + roofH + 20, "#7a6a50", 3, 1); P(g, x + 7, y + roofH + 21, "#7a6a50", 2, 1); P(g, x + w - 12, y + 8, e.roofDark, 6, 4); P(g, x + w - 11, y + 9, "#3a2a20", 3, 2); }
+}
+// 奧丁之塔：石砌高塔，頂端有城垛和紫色旗子
+function drawTower(e, x, y) {
+  const w = e.w * T, h = e.h * T, top = y + 12;
+  P(g, x - 1, top - 1, "#2b2b38", w + 2, h - 11);
+  P(g, x, top, "#6a6a7a", w, h - 12);
+  for (let r = 0; r * 6 < h - 12; r++) { P(g, x, top + r * 6, "#58586a", w, 1); for (let c = (r % 2) * 5; c < w; c += 10) P(g, x + c, top + r * 6, "#58586a", 1, 6); }
+  for (let i = 0; i < e.w; i++) { P(g, x + i * T + 2, y + 2, "#2b2b38", 12, 11); P(g, x + i * T + 3, y + 3, "#7a7a8a", 10, 9); }
+  P(g, x + w / 2, y - 16, "#3a2a20", 1, 19); P(g, x + w / 2 + 1, y - 16 + Math.round(Math.sin(clock * 3)), "#7a3ab0", 11, 6);
+  for (const wy of [top + 18, top + 52, top + 86]) { P(g, x + w / 2 - 3, wy, "#1a1a24", 6, 12); P(g, x + w / 2 - 1, wy + 2, "#b07ae0", 2, 8); }
+  const dx = x + (e.door.x - e.tx) * T;
+  P(g, dx, y + h - 26, "#2b1d14", 16, 26); P(g, dx + 2, y + h - 24, e.closed ? "#4a3a5a" : "#120a1a", 12, 24);
+  if (e.closed) for (let i = 0; i < 4; i++) P(g, dx + 3 + i * 3, y + h - 24, "#8a8a9a", 1, 24);
+}
+function drawWindmill(x, y) {
+  P(g, x + 9, y + 22, "#2b1d14", 30, 42); P(g, x + 10, y + 23, "#e8dcc0", 28, 41); P(g, x + 20, y + 48, "#6b4226", 8, 16);
+  for (let i = 0; i < 8; i++) P(g, x + 8 + i, y + 22 - i, "#b04a3a", 32 - i * 2, 1);
+  g.save(); g.translate(x + 24, y + 22); g.rotate(clock * 1.2);
+  for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.fillStyle = "#6b4226"; g.fillRect(-1, 0, 2, 24); g.fillStyle = "#f4f0e0"; g.fillRect(1, 8, 6, 16); }
+  g.restore(); P(g, x + 22, y + 20, "#2b1d14", 4, 4);
 }
 // 3×5 迷你像素字（看板用）
 const MINI = { S: "111100111001111", H: "101101111101101", O: "111101101101111", P: "111101111100100", T: "111010010010010", L: "100100100100111" };
@@ -3539,7 +3899,7 @@ function render() {
   let cy = clamp(Math.round(player.y - 8 - VH / 2), 0, Math.max(0, scene.h * T - VH)) - (scene.h * T < VH ? Math.floor((VH - scene.h * T) / 2) : 0);
   if (shakeT > 0) { cx += rand() < 0.5 ? -1 : 1; cy += rand() < 0.5 ? -1 : 1; }
   cam.x = cx; cam.y = cy;
-  g.fillStyle = scene.name === "shop" || scene.name === "mine" ? "#1a1410" : "#24522a"; g.fillRect(0, 0, VW, VH);
+  g.fillStyle = scene.name === "shop" || scene.name === "mine" || scene.name === "towertop" ? "#1a1410" : "#24522a"; g.fillRect(0, 0, VW, VH);
   const x0 = Math.max(0, Math.floor(cx / T)), y0 = Math.max(0, Math.floor(cy / T));
   const x1 = Math.min(scene.w - 1, Math.floor((cx + VW) / T)), y1 = Math.min(scene.h - 1, Math.floor((cy + VH) / T));
   const wf = Math.floor(clock * 2) % 2;
@@ -3585,7 +3945,8 @@ function render() {
   else if (h >= 21 || h < 5) dark = 0.5;
   else if (h >= 5 && h < 6) dark = 0.5 * (6 - h);
   if (!scene.outdoor) { dark *= 0.4; warm *= 0.5; }
-  if (scene.name === "mine") dark = Math.max(dark, 0.18);   // 礦坑裡比較暗
+  if (scene.name === "mine" || scene.name === "towertop") dark = Math.max(dark, 0.18);
+  if (scene.name === "tower") dark = Math.max(dark, 0.12);   // 礦坑裡比較暗
   if (warm) { g.fillStyle = `rgba(255,120,40,${warm})`; g.fillRect(0, 0, VW, VH); }
   if (dark) { g.fillStyle = `rgba(16,20,60,${dark})`; g.fillRect(0, 0, VW, VH); }
   if (scene.name === "forest" && dark > 0.3) for (let i = 0; i < 18; i++) { const fx = ((i * 97 + clock * 9 * (i % 3 + 1)) % (scene.w * T)) - cx, fy = ((i * 53 + Math.sin(clock + i) * 20) % (scene.h * T)) - cy; if (Math.sin(clock * 3 + i) > 0) P(g, Math.round(fx), Math.round(fy), "#f8f080", 1, 1); }
@@ -3617,7 +3978,7 @@ function update(dt) {
   if (gameDay() !== prevDay) { ensureDaily(); toast(`第 ${gameDay() + 1} 天開始了！每日任務已更新`, "gold"); }
   updateFx(dt);
   updateWalkers(dt);
-  updateRaid(dt); updateMobs(dt); updateChatter(dt);
+  updateRaid(dt); updateMobs(dt); updateBoss(dt); updateChatter(dt);
   if (attackCd > 0) attackCd -= dt; if (swing > 0) swing -= dt;
   const busy = updateAction(dt);
   const riding = S.ride && scene.outdoor ? VEHICLES[S.ride] : null;
@@ -3768,8 +4129,10 @@ function startGame(save) {
   // 老師只送 96 號一朵會飛的雲（只送一次）
   let gotCloud = false;
   if (S.seat === "96" && !S.flags.cloud) { S.flags.cloud = true; gotCloud = true; if (!S.vehicles.includes("cloud")) S.vehicles.push("cloud"); S.ride = "cloud"; }
-  scenes.village = buildVillage(); scenes.forest = buildForest(); scenes.shop = buildShop(); scenes.beach = buildBeach(); scenes.mine = buildMine(); scenes.town = buildTown(); applyFlags();
-  raid = null; mobs = []; speeches.length = 0; $("bubbles").innerHTML = "";
+  scenes.village = buildVillage(); scenes.forest = buildForest(); scenes.shop = buildShop(); scenes.beach = buildBeach(); scenes.mine = buildMine(); scenes.town = buildTown(); scenes.windmill = buildWindmill(); scenes.tower = buildTower(); scenes.towertop = buildTowerTop();
+  for (const gm of GYMS) { const sc = scenes[gm.sc]; addEnt(sc, { id: gm.id, type: "npc", name: gm.name, tx: gm.tx, ty: gm.ty, solid: true, dir: "down", look: gm.look }); rebuildSolid(sc); }
+  applyFlags();
+  raid = null; mobs = []; boss = null; speeches.length = 0; $("bubbles").innerHTML = "";
   ensureDaily();
   enterScene(S.scene in scenes ? S.scene : "village", S.x / T, S.y / T, S.dir);
   if (blocked(player.x, player.y)) { const sp = scene.spawn; player.x = sp.tx * T; player.y = sp.ty * T; }
@@ -3777,6 +4140,7 @@ function startGame(save) {
   Sound.init(); Sound.apply(); Sound.startMusic();
   writeSave();
   if (gotCloud) setTimeout(() => toast("老師送你一朵會飛的雲（cloud）！在戶外可以飛過任何障礙物", "gold"), 2600);
+  if (!S.flags.dexIntro && S.main.step > 0) { S.flags.dexIntro = true; setTimeout(() => toast("新功能！野外會出現小精靈，靠近按「收服」答對英文就能收進圖鑑；各地還有道館館主可以挑戰拿徽章", "gold"), 4000); }
   if (gotBike) setTimeout(() => toast("老師送你一台腳踏車（bike）！在戶外會自動騎，跑得更快", "gold"), 1200);
   weekTest(() => {
     if (S.main.step === 0) {
