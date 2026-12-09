@@ -3016,12 +3016,9 @@ function hurtBoss(a, dmg, col) {
   if (a.hp > 0) return say(a, "好痛！", 1, true);
   a.gone = true; burst(a.x, a.y - 8, "#3a2a5a"); burst(a.x, a.y - 8, "#ffd84a");
   if (a.sp) return secretWin(a.sp);
-  if (a.sc === "town") talk("黑影大盜", ["可惡……你很厲害嘛！", "不過海之珍珠（pearl）是我的！", "有本事就到奧丁之塔（Odin's Tower）來拿吧！哈哈哈！"], null, () => {
-    advanceMain(42); toast("黑影大盜往西邊逃走了！海風鎮西邊的路打開了", "gold");
-  });
-  else talk("黑影大盜", ["哇啊啊！我輸了……", "好啦好啦，海之珍珠（pearl）還給你……", "I'm sorry! 我再也不敢了！"], null, () => {
-    giveReward({ coins: 100 }); S.flags.pearl = true; advanceMain(47); toast("拿回海之珍珠了！還撿到 100 金。帶回海風鎮交給鎮長海莉", "gold");
-  });
+  // 先推進主線再播對話：對話被別的視窗打斷也不會卡關（大盜打倒後不會再出現）
+  if (a.sc === "town") { advanceMain(42); talk("黑影大盜", ["可惡……你很厲害嘛！", "不過海之珍珠（pearl）是我的！", "有本事就到奧丁之塔（Odin's Tower）來拿吧！哈哈哈！"], null, () => toast("黑影大盜往西邊逃走了！海風鎮西邊的路打開了", "gold")); }
+  else { giveReward({ coins: 100 }); S.flags.pearl = true; advanceMain(47); talk("黑影大盜", ["哇啊啊！我輸了……", "好啦好啦，海之珍珠（pearl）還給你……", "I'm sorry! 我再也不敢了！"], null, () => toast("拿回海之珍珠了！還撿到 100 金。帶回海風鎮交給鎮長海莉", "gold")); }
 }
 function secretWin(sp) {
   if (!S.secrets.includes(sp.id)) S.secrets.push(sp.id);
