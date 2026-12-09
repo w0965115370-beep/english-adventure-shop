@@ -31,6 +31,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #objective small{display:block;color:var(--muted);font-size:12px}
 .say-bub{position:fixed;left:0;top:0;z-index:4;pointer-events:none;background:#fffaf0;color:#2b1d12;border:2px solid #2b1d12;border-radius:10px;padding:2px 9px;font-size:15px;font-weight:bold;white-space:nowrap;transform:translate(-50%,-100%);box-shadow:0 2px 0 #0004}
 .say-bub::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:#2b1d12;border-bottom:0}
+.name-tag{position:fixed;left:0;top:0;z-index:3;pointer-events:none;background:#2b1d14c0;color:#fff;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:bold;white-space:nowrap;transform:translate(-50%,-100%)}
 .say-bub.animal{background:#ffe9e4;border-color:#a0281c}
 #alarm{position:fixed;inset:0;z-index:3;pointer-events:none;border:8px solid #e0281c;animation:alarm 1s infinite}
 @keyframes alarm{0%,100%{opacity:.85}50%{opacity:.15}}
@@ -4269,14 +4270,17 @@ function onlineStart() {
   onlineES = new EventSource(`${ONLINE_DB}/online.json`);
   onlineES.addEventListener("put", (ev) => {
     const { path, data } = JSON.parse(ev.data);
-    if (path === "/") { for (const k in others) delete others[k]; for (const k in data || {}) setOther(k, data[k]); }
+    if (path === "/") { for (const k in others) setOther(k, null); for (const k in data || {}) setOther(k, data[k]); }
     else setOther(path.split("/")[1], data);   // 每次都整筆 PUT，所以只會收到 /座號
   });
 }
 function setOther(seat, v) {
-  if (!v || !S || seat === S.seat) { delete others[seat]; return; }
-  const o = others[seat], same = o && o.sc === v.sc;
-  others[seat] = { ...v, seat, px: same ? o.px : v.x, py: same ? o.py : v.y, anim: o ? o.anim : 0, moving: false };
+  const o = others[seat];
+  if (!v || !S || seat === S.seat) { if (o) o.el.remove(); delete others[seat]; return; }
+  const same = o && o.sc === v.sc;
+  let el = o && o.el;
+  if (!el) { el = document.createElement("div"); el.className = "name-tag"; el.textContent = nameOf(seat); $("bubbles").appendChild(el); }   // 名牌用 HTML 畫，字才清楚（畫布是放大的像素圖）
+  others[seat] = { ...v, seat, el, px: same ? o.px : v.x, py: same ? o.py : v.y, anim: o ? o.anim : 0, moving: false };
 }
 function onlineSend() {
   if (!onlineES || !S || !scene || document.hidden) return;
@@ -4287,7 +4291,7 @@ function onlineSend() {
   fetch(`${ONLINE_DB}/online/${S.seat}.json`, { method: "PUT", body: JSON.stringify({ ...st, t: { ".sv": "timestamp" } }) }).catch(() => {});
 }
 function onlineLeave(stop = false) {   // stop：登出，關掉連線（不然存檔那幾秒又會寫回去）
-  if (stop && onlineES) { onlineES.close(); onlineES = null; for (const k in others) delete others[k]; }
+  if (stop && onlineES) { onlineES.close(); onlineES = null; for (const k in others) { others[k].el.remove(); delete others[k]; } }
   if (ONLINE_DB && S) fetch(`${ONLINE_DB}/online/${S.seat}.json`, { method: "DELETE", keepalive: true }).catch(() => {});
   onlineLast = "";
 }
@@ -4300,14 +4304,18 @@ function updateOthers(dt) {
     o.moving = d > 1;
     if (o.moving) { const s = Math.min(d, Math.max(60, d * 5) * dt); o.px += dx / d * s; o.py += dy / d * s; o.anim += dt; }
   }
+  const here = new Set(othersHere()), hide = modalOpen();
+  for (const o of Object.values(others)) {
+    if (!o.el.isConnected) $("bubbles").appendChild(o.el);   // 重新登入時 #bubbles 會被清空
+    o.el.style.display = here.has(o) && !hide ? "" : "none";
+    const lift = o.r && VEHICLES[o.r] && scene && scene.outdoor ? RIDE_LIFT[o.r] : 0;
+    o.el.style.left = `${(o.px - cam.x) * scale}px`; o.el.style.top = `${(o.py - lift - 18 - cam.y) * scale}px`;
+  }
 }
 function drawOther(o, cx, cy) {
   const look = { hair: o.h, shirt: o.s }, ride = o.r && VEHICLES[o.r] && scene.outdoor ? o.r : null;
   if (ride) { drawVehicle(ride, o.px - cx, o.py - cy, o.d, o.moving, o.anim); drawChar(look, o.px, o.py - RIDE_LIFT[ride], o.d, false, 0, cx, cy); }
   else drawChar(look, o.px, o.py, o.d, o.moving, o.anim, cx, cy);
-  const name = nameOf(o.seat), x = Math.round(o.px - cx), y = Math.round(o.py - cy - 22 - (ride ? RIDE_LIFT[ride] : 0));
-  g.font = "bold 8px sans-serif"; g.textAlign = "center"; const w = Math.ceil(g.measureText(name).width) + 4;
-  g.fillStyle = "#2b1d14b0"; g.fillRect(x - w / 2, y - 8, w, 10); g.fillStyle = "#fff"; g.fillText(name, x, y);
 }
 async function logout() {
   onlineLeave(true);
