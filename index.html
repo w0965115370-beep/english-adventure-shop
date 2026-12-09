@@ -821,6 +821,13 @@ const GYMS = [
   { id: "gym4", name: "館主雪莉", sc: "town",     tx: 24, ty: 10, need: 36, hp: 5, reward: 200, badge: "燈塔徽章", badgeEn: "Light Badge", color: "#f2c230", look: { hair: "#f0d8a0", shirt: "#f2c230", pants: "#5a4a7a", style: "girl", ribbon: "#3a7ad0" }, hi: "Welcome! 我是海風鎮道館的館主雪莉。" },
   { id: "gym5", name: "館主疾風", sc: "windmill", tx: 16, ty: 13, need: 44, hp: 6, reward: 250, badge: "疾風徽章", badgeEn: "Wind Badge",  color: "#5ab0c8", look: { hair: "#e8e8f0", shirt: "#5ab0c8", pants: "#2a4a5a" }, hi: "我是風車村道館的館主疾風，我的速度可是很快的！" },
 ];
+// 主線道館關卡：走到這一步時，要先拿到這些徽章（會累計：之前關卡的也要有），主線完成後也會帶去打剩下的道館
+const GYM_GATE = { 17: ["gym1", "gym2"], 25: ["gym3"], 40: ["gym4"], 47: ["gym5"] };
+function gymGate() {
+  const need = Object.entries(GYM_GATE).filter(([st]) => S.main.step >= +st).flatMap(([, ids]) => ids);
+  return GYMS.find((gm) => need.includes(gm.id) && !S.badges.includes(gm.id));
+}
+const gateTalk = (name) => { const gm = gymGate(); return talk(name, ["等一下！在那之前……", `聽說${gm.name}很厲害，先去打敗他，拿到「${gm.badge}」（${gm.badgeEn}）再來找我吧！`]); };
 // 森林怪物：主線打完第一次入侵後出現，打倒有金幣，過一陣子會再冒出來（不存檔）
 const MOBS_FROM = 15;
 const MOBS = {
@@ -1790,7 +1797,7 @@ function giveReward(rw) {
 function advanceMain(to) {
   if (S.main.step >= to) return;
   S.main.step = to; applyFlags(); markDirty(); writeSave();
-  if (to < MAIN.length) toast(`新目標：${MAIN[to]}`, "gold");
+  if (to < MAIN.length) toast(`新目標：${objectiveText()}`, "gold");
 }
 
 /* ---------------- 互動 ---------------- */
@@ -1887,6 +1894,7 @@ function talkNpc(e) {
         { label: "等一下", alt: true }]);
       return talk("村長", "聽說你在礦坑挖到寶石了？真厲害！");
     }
+    if (st === 25 && gymGate()) return gateTalk("村長");
     if (st === 25) return talk("村長", ["呼……天氣越來越冷了。", "下個星期村子要舉辦冬日祭典（Winter Festival），可是大家都沒有暖和的衣服。", "雜貨婆婆旁邊新開了一間裁縫店，裁縫師小線的手很巧。", "去找她學做衣服吧！"], null, () => advanceMain(26));
     if (st === 33) {
       if (worn() === "coat" || worn() === "jacket") return talk("村長", [`Wow! You wear a warm ${worn()}! 你穿得好暖和！`, "冬日祭典開始囉！你看，小狐狸穿著短褲、婆婆穿著洋裝、阿海穿著夾克，老石也穿著外套來了！", "大家都穿著你做的衣服，真是最棒的祭典！", "這是全村送你的謝禮：400 金！"], null, () => { giveReward({ coins: 400 }); Sound.sfx("up"); advanceMain(34); toast("第三章完成！冬日祭典大成功！", "gold"); });
@@ -1906,6 +1914,7 @@ function talkNpc(e) {
     // 先買過武器的學生不用再買，直接進入保衛村莊
     if (st === 13 && S.weapon) return talk("工匠阿木", `你已經有${WEAPONS[S.weapon].name}了，很好！\n動物要來了，準備保護村子！`, null, () => advanceMain(14));
     if (st === 13) return talk("工匠阿木", "要保護村子？那你需要一把武器！", [{ label: "買武器", fn: openWeapons }, { label: "等一下", alt: true }]);
+    if (st === 17 && gymGate()) return gateTalk("工匠阿木");
     if (st === 17) return talk("工匠阿木", ["喔，大英雄來啦！你聽說了嗎？", "村子北邊的山裡有一座老礦坑，以前大家在那裡挖鐵礦（iron）和寶石（gem）。", "後來入口被一顆大石頭堵住，就沒人進去了。", "只要 300 金和 20 個木材，我就能把石頭搬開，把礦坑打通！"], null, () => advanceMain(18));
     if (st === 18) {
       if (S.coins >= 300 && (S.inv.wood || 0) >= 20) return talk("工匠阿木", "300 金和 20 個木材都準備好了！要打通礦坑嗎？", [
@@ -1950,6 +1959,7 @@ function talkNpc(e) {
   if (e.id === "t_mayor") {
     if (st === 36) return talk("鎮長海莉", ["Welcome to Seabreeze Town! 歡迎來到海風鎮！", "我是鎮長海莉。我聽說過你的商店喔！", "鎮上剛好有一間空店面，就在麵包店旁邊。", "要不要把商店搬來海風鎮？這裡的客人更多喔！"], [
       { label: "好！搬到海風鎮", fn: () => { S.flags.shopTown = true; applyFlags(); Sound.sfx("up"); toast("商店搬到海風鎮了！在麵包店右邊", "gold"); advanceMain(37); writeSave(); } }]);
+    if ((st === 40 || st === 47) && gymGate()) return gateTalk("鎮長海莉");
     if (st === 40) return talk("鎮長海莉", ["不好了！不好了！", "昨天晚上，一個穿黑衣服的壞蛋偷走了海風鎮的寶物：海之珍珠（pearl）！", "大家都叫他「黑影大盜」。他現在還在鎮上搗亂……", "拜託你，快去把他打倒！"], null, () => { advanceMain(41); Sound.sfx("alarm"); });
     if (st === 41) return talk("鎮長海莉", S.weapon ? "黑影大盜就在鎮上！快去把他打倒！" : "你沒有武器嗎？先去鐵匠阿鋼那裡買一把吧！");
     if (st >= 42 && st <= 46) return talk("鎮長海莉", "黑影大盜往西邊逃走了……拜託你把海之珍珠拿回來！");
@@ -3352,7 +3362,8 @@ function targetLabel(e) {
 /* ---------------- 目標箭頭 ---------------- */
 function objectiveText() {
   if (raid) return `警報！把村子裡的動物趕走（還有 ${raid.animals.filter((a) => a.state !== "flee").length} 隻）`;
-  const st = S.main.step;
+  const st = S.main.step, gg = gymGate();
+  if (gg) return `道館挑戰：打敗${gg.name}，拿到「${gg.badge}」（徽章 ${S.badges.length}/${GYMS.length}）`;
   if (st === 10) return `${MAIN[10]}（${Math.min(300, S.coins)}/300）`;
   if (st === 11) return `${MAIN[11]}（${Math.min(5, S.inv.shell || 0)}/5）`;
   if (st === 5) return `${MAIN[5]}（木材 ${Math.min(15, S.inv.wood || 0)}/15）`;
@@ -3367,6 +3378,8 @@ function objectiveText() {
 }
 function objectiveHint() {
   if (raid) return !S.weapon ? "你還沒有武器！先去工匠阿木那裡買" : scene.name !== "village" ? "快回村子！" : "靠近動物按右下角「攻擊」，或直接點動物";
+  const gg = gymGate();
+  if (gg) return `跟著箭頭找${gg.name}，按「對話」開始對戰：答對一題他少一顆心，答錯你少一顆心`;
   const st = Math.min(S.main.step, MAIN_HINT.length - 1);
   if (st === 10 && S.coins >= 300) return "錢夠了！去找村長，按「對話」";
   if (st === 16 && (S.inv.necklace || 0) >= 1) return "項鍊做好了！到海邊拿給漁夫阿海";
@@ -3410,6 +3423,8 @@ function mainTarget() {
     live.sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y));
     return { sc: "village", e: { tx: live[0].x / T - 0.5, ty: live[0].y / T - 1.2, w: 1, h: 1 } };
   }
+  const gg = gymGate();
+  if (gg) return find(gg.sc, gg.id);
   // 第三章做衣服：有衣服 → 找村民；材料夠 → 工作台；布不夠 → 工作台（有棉花）或農田
   const clothTarget = (item, sc, id) => {
     if ((S.inv[item] || 0) >= 1) return find(sc, id);
