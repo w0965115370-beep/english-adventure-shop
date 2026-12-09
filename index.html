@@ -1074,18 +1074,24 @@ const HIDE_TILE = { TREE: TILE.H_TREE, CAVEWALL: TILE.H_CAVE, PALMWALL: TILE.H_P
 // 隱藏關卡：主線到 unlock 步，sc 地圖的 (x,y) 那格牆會變成走得進去的入口（不出現在目標、箭頭、地圖標籤）。
 // 裡面的守護者用黑影大盜的打法（護盾要答對英文題才破）；打贏得到稀有小精靈＋隱藏徽章（S.secrets）
 const SECRETS = [
-  { id: "s1", sc: "forest", x: 51, y: 26, wall: "TREE", out: [50.5, 26.7, "left"], unlock: 15, floor: "DARK", room: ["苔蘚洞窟", "Moss Cave"], critter: "leafy", badge: "森林之心", badgeEn: "Forest Heart", color: "#3f8a3a",
+  { id: "s1", sc: "forest", x: 51, y: 26, wall: "TREE", out: [50.5, 26.7, "left"], unlock: 15, floor: "DARK", room: ["苔蘚洞窟", "Moss Cave"], critter: "leafy", hint: "聽說森林最東邊有一棵大樹，會發出呼嚕呼嚕的打呼聲……", badge: "森林之心", badgeEn: "Forest Heart", color: "#3f8a3a",
     boss: { name: "苔蘚巨人", hp: 8, shields: [4], speed: 24, look: { hair: "#2f6b34", shirt: "#4a8a3a", pants: "#3a5a2a", skin: "#8fbf7a" }, hi: "誰？誰吵醒了我？", taunt: ["Go away! 走開！", "我是森林的守護者！", "呼嚕嚕……"], lose: ["哎呀……你真厲害。", "你懂森林的語言（language），這隻小樹精就交給你照顧吧！"] } },
-  { id: "s2", sc: "mine", x: 31, y: 19, wall: "CAVEWALL", out: [30.5, 19.7, "left"], unlock: 21, floor: "CAVE", room: ["水晶密室", "Crystal Room"], critter: "crysty", badge: "水晶之星", badgeEn: "Crystal Star", color: "#9a5ad0",
+  { id: "s2", sc: "mine", x: 31, y: 19, wall: "CAVEWALL", out: [30.5, 19.7, "left"], unlock: 21, floor: "CAVE", room: ["水晶密室", "Crystal Room"], critter: "crysty", hint: "礦工說：礦坑大廳最右邊的岩壁，有時候會閃紫色的光！", badge: "水晶之星", badgeEn: "Crystal Star", color: "#9a5ad0",
     boss: { name: "水晶魔像", hp: 10, shields: [6, 3], speed: 22, look: { hair: "#b07ae0", shirt: "#8a6ab0", pants: "#5a4a7a", skin: "#d8c8f0" }, hi: "叮……叮……入侵者！", taunt: ["Stop! 停下來！", "我的身體是水晶做的！", "叮叮噹！"], lose: ["叮……你通過了考驗。", "這隻水晶鼠一直在等勇者，帶牠走吧。"] } },
-  { id: "s3", sc: "village", x: 39, y: 23, wall: "TREE", out: [38.5, 23.7, "left"], unlock: 26, floor: "GRASS2", room: ["秘密南瓜田", "Secret Pumpkin Field"], critter: "pumpy", badge: "豐收金穗", badgeEn: "Harvest Badge", color: "#f08a2a",
+  { id: "s3", sc: "village", x: 39, y: 23, wall: "TREE", out: [38.5, 23.7, "left"], unlock: 26, floor: "GRASS2", room: ["秘密南瓜田", "Secret Pumpkin Field"], critter: "pumpy", hint: "村子右下角最後面那棵樹，後面好像藏著一片秘密的田……", badge: "豐收金穗", badgeEn: "Harvest Badge", color: "#f08a2a",
     boss: { name: "稻草人王", hp: 10, shields: [6, 3], speed: 30, look: { hair: "#e8c050", shirt: "#c0702a", pants: "#5a4a8a", skin: "#f0d890" }, hi: "嘿嘿！你找到我的秘密田了！", taunt: ["Catch me! 來抓我啊！", "我跑得很快！", "嘿嘿嘿～"], lose: ["好啦好啦，我認輸！", "這隻南瓜仔最會唱歌，送給你！"] } },
-  { id: "s4", sc: "beach", x: 38, y: 0, wall: "PALMWALL", out: [38.5, 1.8, "down"], unlock: 35, floor: "SAND", room: ["海盜藏寶洞", "Pirate Cave"], critter: "inky", badge: "深海之錨", badgeEn: "Anchor Badge", color: "#3a6ab0",
+  { id: "s4", sc: "beach", x: 38, y: 0, wall: "PALMWALL", out: [38.5, 1.8, "down"], unlock: 35, floor: "SAND", room: ["海盜藏寶洞", "Pirate Cave"], critter: "inky", hint: "海灘右上角的椰子樹那邊，常常傳來「Arr!」的聲音……", badge: "深海之錨", badgeEn: "Anchor Badge", color: "#3a6ab0",
     boss: { name: "章魚船長", hp: 12, shields: [8, 4], speed: 28, look: { hair: "#7a3ab0", shirt: "#2a3a6a", pants: "#1a1a2a", skin: "#c890e0" }, hi: "Ahoy! 這是我的藏寶洞！", taunt: ["Arr! 啊哈！", "寶藏是我的！", "看我的八隻手！"], lose: ["Arr……你贏了，水手。", "我的好朋友墨墨章想跟你去冒險！"] } },
-  { id: "s5", sc: "windmill", x: 0, y: 22, wall: "TREE", out: [1.5, 22.7, "right"], unlock: 43, floor: "GRASS", room: ["風暴之丘", "Storm Hill"], critter: "zappy", badge: "雷霆之羽", badgeEn: "Thunder Feather", color: "#e8c020",
+  { id: "s5", sc: "windmill", x: 0, y: 22, wall: "TREE", out: [1.5, 22.7, "right"], unlock: 43, floor: "GRASS", room: ["風暴之丘", "Storm Hill"], critter: "zappy", hint: "風車村左下角的樹，打雷的時候會發光！", badge: "雷霆之羽", badgeEn: "Thunder Feather", color: "#e8c020",
     boss: { name: "風暴巫師", hp: 14, shields: [10, 6, 3], speed: 32, look: { hair: "#e8e8f0", shirt: "#3a3a8a", pants: "#2a2a5a" }, hi: "轟隆隆！你敢來挑戰我？", taunt: ["Thunder! 打雷囉！", "風在我這邊！", "轟隆！"], lose: ["了不起……你是真正的英文勇者！", "這朵雷雷雲送給你，它會保護你。"] } },
 ];
 const secretOf = (name) => SECRETS.find((sp) => "secret_" + sp.id === name);
+const secretOpen = (sp) => S.main.step >= sp.unlock && !S.secrets.includes(sp.id);
+// 線索：路人有時會說還沒找到的隱藏關卡在哪（同一區的優先）
+function secretRumor() {
+  const open = SECRETS.filter(secretOpen); if (!open.length) return null;
+  return pick(open.filter((sp) => scene && sp.sc === scene.name).length ? open.filter((sp) => sp.sc === scene.name) : open).hint;
+}
 function buildSecret(sp) {
   const sc = makeScene("secret_" + sp.id, 14, 10, TILE[sp.floor]), W = TILE[sp.wall];
   sc.outdoor = false;
@@ -1908,7 +1914,8 @@ function talkNpc(e) {
   if (e.walker) {
     e.wait = 6; e.goal = null; e.moving = false;
     const quiz = S.npcQuizDay[e.id] !== gameDay() ? [{ label: "英文挑戰（答對 8 金）", fn: () => runQuiz(e) }] : [];
-    return talk(e.name, pick(e.lines), [...quiz, { label: "再見", alt: true }]);
+    const rumor = rand() < 0.4 && secretRumor();
+    return talk(e.name, rumor ? ["悄悄告訴你一個秘密……", rumor] : pick(e.lines), [...quiz, { label: "再見", alt: true }]);
   }
   if (e.id === "fisher") return talk("釣魚爺爺", ["呵呵，來釣魚嗎？", "站到池塘邊的木頭碼頭上，按「釣魚」。\n魚上鉤時，等白色指針跑進綠色區域再按「拉！」。", "大魚的綠色區域比較小，但是可以賣比較多錢喔！"], [{ label: "英文挑戰", fn: () => { if (!npcQuiz(e, "釣魚爺爺")) toast("今天已經挑戰過囉，明天再來"); } }, { label: "好", alt: true }]);
   if (e.id === "mayor") {
@@ -3089,7 +3096,7 @@ function openDex(tab = "dex") {
   } else if (tab === "secret") {
     body = `<p class="muted">每一章的地圖裡都藏著一個不起眼的入口。仔細看看樹、岩壁上有沒有奇怪的小洞，走進去就是隱藏關卡！</p><div class="dex-grid">${SECRETS.map((sp) => {
       const won = S.secrets.includes(sp.id), open = S.main.step >= sp.unlock;
-      return `<div class="dex-card ${won ? "" : "unk"}"><img src="${badgeImg(sp).toDataURL()}" alt=""><b>${won ? sp.badge : "???"}</b><br>${won ? sp.badgeEn : open ? `藏在${AREA_NAME[sp.sc]}的某個角落` : "主線再前進一些才開放"}</div>`;
+      return `<div class="dex-card ${won ? "" : "unk"}"><img src="${badgeImg(sp).toDataURL()}" alt=""><b>${won ? sp.badge : "???"}</b><br>${won ? sp.badgeEn : open ? `線索：${sp.hint}` : "主線再前進一些才開放"}</div>`;
     }).join("")}</div>`;
   } else {
     body = `<p class="muted">每位館主都在不同的地方。答對一題，館主少一顆心；答錯一題，你少一顆心。</p><div class="dex-grid">${GYMS.map((gm) => {
@@ -3325,7 +3332,8 @@ function updateChatter(dt) {
     say(a, l1, 2.6); setTimeout(() => { if (scene.ents.includes(b)) say(b, l2, 2.6); }, 1500);
     return;
   }
-  const w = pick(ws); if (!speeches.some((x) => x.who === w)) say(w, pick(CHATTER), 2.5);
+  const w = pick(ws), rumor = rand() < 0.2 && secretRumor();
+  if (!speeches.some((x) => x.who === w)) say(w, rumor ? rumor.slice(0, 18) + (rumor.length > 18 ? "…" : "") : pick(CHATTER), rumor ? 4 : 2.5);
 }
 
 /* ---------------- 主角與場景切換 ---------------- */
@@ -4006,6 +4014,10 @@ function render() {
     g.drawImage(img, tx * T - cx, ty * T - cy);
   }
   if (scene.name === "shop") drawShopDecor(cx, cy);
+  for (const sp of SECRETS) if (sp.sc === scene.name && secretOpen(sp) && clock % 3 < 0.5) {   // 還沒找到的入口每 3 秒閃一下
+    const k = clock % 3 < 0.25 ? 2 : 1, x = sp.x * T + 8 - cx, y = sp.y * T + 8 - cy;
+    P(g, x - k * 2, y, "#fff8c0", k * 4 + 1, 1); P(g, x, y - k * 2, "#fff8c0", 1, k * 4 + 1); P(g, x, y, "#ffffff");
+  }
   const list = [];
   for (const e of scene.ents) list.push({ y: e.type === "plot" || e.type === "dock" ? e.ty * T : (e.ty + e.h) * T, e });   // 田地與碼頭貼地，角色可以站在上面
   for (const c of customers) list.push({ y: c.y, c });
