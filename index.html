@@ -4009,6 +4009,7 @@ function render() {
   for (const e of scene.ents) list.push({ y: e.type === "plot" || e.type === "dock" ? e.ty * T : (e.ty + e.h) * T, e });   // 田地與碼頭貼地，角色可以站在上面
   for (const c of customers) list.push({ y: c.y, c });
   for (const a of foes()) list.push({ y: a.y, a });
+  for (const o of othersHere()) list.push({ y: o.py, o });
   const flying = S.ride && scene.outdoor && VEHICLES[S.ride].fly;
   list.push({ y: flying ? Infinity : player.y, p: true });   // 飛行時畫在最上層，不會被房子、樹擋住
   list.sort((a, b) => a.y - b.y);
@@ -4021,6 +4022,7 @@ function render() {
       if (swing > 0) drawSwing(cx, cy);
     }
     else if (it.a) drawAnimal(it.a, cx, cy);
+    else if (it.o) drawOther(it.o, cx, cy);
     else if (it.c) {
       const c = it.c; drawChar(c.look, c.x, c.y, c.dir, c.moving && c.wait <= 0, c.anim, cx, cy);
       if (c.wish && (c.phase === "in" || c.phase === "look")) { const bx = Math.round(c.x - cx), by = Math.round(c.y - cy - 24); P(g, bx - 8, by - 8, "#2b1d14", 16, 15); P(g, bx - 7, by - 7, "#fff", 14, 13); P(g, bx - 1, by + 7, "#2b1d14", 3, 2); g.drawImage(ICONS[c.wish], bx - 6, by - 6, 12, 12); }
@@ -4066,6 +4068,7 @@ let last = performance.now(), saveTimer = 0, hudTimer = 0;
 const paused = () => !S || modalOpen() || fading || document.hidden || !$("title").hidden;
 function update(dt) {
   clock += dt;
+  updateOthers(dt);   // 答題、對話時也要繼續報平安，別人才不會以為你離線
   if (paused()) { player.moving = false; return; }
   const prevDay = gameDay();
   S.min += dt * MIN_PER_SEC;
@@ -4247,6 +4250,7 @@ function startGame(save) {
   if (gotCloud) setTimeout(() => toast("老師送你一朵會飛的雲（cloud）！在戶外可以飛過任何障礙物", "gold"), 2600);
   if (!S.flags.dexIntro && S.main.step > 0) { S.flags.dexIntro = true; setTimeout(() => toast("新功能！野外會出現小精靈，靠近按「收服」答對英文就能收進圖鑑；各地還有道館館主可以挑戰拿徽章", "gold"), 4000); }
   if (gotBike) setTimeout(() => toast("老師送你一台腳踏車（bike）！在戶外會自動騎，跑得更快", "gold"), 1200);
+  onlineStart();
   weekTest(() => {
     if (S.main.step === 0) {
       const go = () => setTimeout(() => toast("走到村長身邊（黃色箭頭），按右下角的按鈕說話", "gold"), 300);
@@ -4254,7 +4258,59 @@ function startGame(save) {
     }
   });
 }
+/* ---------------- 線上同學：Firebase Realtime Database（REST＋EventSource，不用 SDK） ----------------
+   每秒把自己的位置寫到 online/座號（只有座號、地圖、座標、外觀，不送名字），即時收到其他人的；只用來顯示，彼此不影響。
+   資料庫規則只允許寫 online/ 底下這幾個欄位，見 Firebase 專案 english-adventure-online */
+const ONLINE_DB = "https://english-adventure-online-default-rtdb.asia-southeast1.firebasedatabase.app";
+const others = {};
+let onlineES = null, onlineT = 0, onlineLast = "", onlineBeat = 0;
+function onlineStart() {
+  if (!ONLINE_DB || onlineES) return;
+  onlineES = new EventSource(`${ONLINE_DB}/online.json`);
+  onlineES.addEventListener("put", (ev) => {
+    const { path, data } = JSON.parse(ev.data);
+    if (path === "/") { for (const k in others) delete others[k]; for (const k in data || {}) setOther(k, data[k]); }
+    else setOther(path.split("/")[1], data);   // 每次都整筆 PUT，所以只會收到 /座號
+  });
+}
+function setOther(seat, v) {
+  if (!v || !S || seat === S.seat) { delete others[seat]; return; }
+  const o = others[seat], same = o && o.sc === v.sc;
+  others[seat] = { ...v, seat, px: same ? o.px : v.x, py: same ? o.py : v.y, anim: o ? o.anim : 0, moving: false };
+}
+function onlineSend() {
+  if (!onlineES || !S || !scene || document.hidden) return;
+  const st = { sc: scene.name, x: Math.round(player.x), y: Math.round(player.y), d: player.dir, h: S.look.hair, s: wornLook().shirt, r: S.ride && scene.outdoor ? S.ride : "" };
+  const key = JSON.stringify(st);
+  if (key === onlineLast && ++onlineBeat < 10) return;   // 沒動就 10 秒報一次平安
+  onlineBeat = 0; onlineLast = key;
+  fetch(`${ONLINE_DB}/online/${S.seat}.json`, { method: "PUT", body: JSON.stringify({ ...st, t: { ".sv": "timestamp" } }) }).catch(() => {});
+}
+function onlineLeave(stop = false) {   // stop：登出，關掉連線（不然存檔那幾秒又會寫回去）
+  if (stop && onlineES) { onlineES.close(); onlineES = null; for (const k in others) delete others[k]; }
+  if (ONLINE_DB && S) fetch(`${ONLINE_DB}/online/${S.seat}.json`, { method: "DELETE", keepalive: true }).catch(() => {});
+  onlineLast = "";
+}
+const othersHere = () => Object.values(others).filter((o) => scene && o.sc === scene.name && Date.now() - o.t < 30000);   // 30 秒沒消息就當作離線
+function updateOthers(dt) {
+  onlineT += dt; if (onlineT >= 1) { onlineT = 0; onlineSend(); }
+  for (const o of Object.values(others)) {   // 平滑走到最新位置
+    const dx = o.x - o.px, dy = o.y - o.py, d = Math.hypot(dx, dy);
+    if (d > 120) { o.px = o.x; o.py = o.y; }
+    o.moving = d > 1;
+    if (o.moving) { const s = Math.min(d, Math.max(60, d * 5) * dt); o.px += dx / d * s; o.py += dy / d * s; o.anim += dt; }
+  }
+}
+function drawOther(o, cx, cy) {
+  const look = { hair: o.h, shirt: o.s }, ride = o.r && VEHICLES[o.r] && scene.outdoor ? o.r : null;
+  if (ride) { drawVehicle(ride, o.px - cx, o.py - cy, o.d, o.moving, o.anim); drawChar(look, o.px, o.py - RIDE_LIFT[ride], o.d, false, 0, cx, cy); }
+  else drawChar(look, o.px, o.py, o.d, o.moving, o.anim, cx, cy);
+  const name = nameOf(o.seat), x = Math.round(o.px - cx), y = Math.round(o.py - cy - 22 - (ride ? RIDE_LIFT[ride] : 0));
+  g.font = "bold 8px sans-serif"; g.textAlign = "center"; const w = Math.ceil(g.measureText(name).width) + 4;
+  g.fillStyle = "#2b1d14b0"; g.fillRect(x - w / 2, y - 8, w, 10); g.fillStyle = "#fff"; g.fillText(name, x, y);
+}
 async function logout() {
+  onlineLeave(true);
   S.x = player.x; S.y = player.y; S.dir = player.dir; writeSave();
   if (cloudOn()) {
     openModal(`<h2>存檔中…</h2><p class="say">正在把進度存到雲端，請稍等。</p>`);
@@ -4309,8 +4365,8 @@ $("start-btn").addEventListener("click", begin);
 $("seat").addEventListener("keydown", (ev) => { if (ev.key === "Enter") begin(); });
 $("fs-btn").addEventListener("click", toggleFullscreen);
 const persist = () => { if (S && scene) { S.x = player.x; S.y = player.y; S.dir = player.dir; writeSave(); } };
-document.addEventListener("visibilitychange", () => { if (document.hidden) { persist(); input.reset(); if (S && cloudDirty) cloudSave(true); } });
-addEventListener("pagehide", () => { persist(); if (S && cloudDirty) cloudSave(true); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { onlineLeave(); persist(); input.reset(); if (S && cloudDirty) cloudSave(true); } });
+addEventListener("pagehide", () => { onlineLeave(); persist(); if (S && cloudDirty) cloudSave(true); });
 
 /* ---------------- 標題插圖 ---------------- */
 function drawTitleArt() {
