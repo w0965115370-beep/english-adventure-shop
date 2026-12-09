@@ -812,6 +812,12 @@ const CRITTERS = {
   gully:  { en: "Gully",  zh: "小海鷗", area: "town",    say: "Gully flies over the sea. It likes fish.", sayZh: "小海鷗在海上飛，牠喜歡吃魚。" },
   breezy: { en: "Breezy", zh: "小風靈", area: "windmill", say: "Breezy rides on the wind. It is very fast.", sayZh: "小風靈乘著風，跑得非常快。" },
   gargy:  { en: "Gargy",  zh: "石像蝠", area: "tower",   say: "Gargy lives near the old tower. It has yellow eyes.", sayZh: "石像蝠住在古塔附近，牠有黃色的眼睛。" },
+  // 稀有：只有打贏隱藏關卡的守護者才拿得到（area hidden 不會在野外出現）
+  leafy:  { en: "Leafy",  zh: "小樹精", area: "hidden", say: "Leafy is a little tree. It can talk to birds.", sayZh: "小樹精是一棵小樹，牠會跟小鳥說話。" },
+  crysty: { en: "Crysty", zh: "水晶鼠", area: "hidden", say: "Crysty has a purple tail. It shines like a star.", sayZh: "水晶鼠有紫色的尾巴，像星星一樣閃亮。" },
+  pumpy:  { en: "Pumpy",  zh: "南瓜仔", area: "hidden", say: "Pumpy is orange and round. It likes to sing.", sayZh: "南瓜仔又橘又圓，牠喜歡唱歌。" },
+  inky:   { en: "Inky",   zh: "墨墨章", area: "hidden", say: "Inky has eight legs. It can draw pictures.", sayZh: "墨墨章有八隻腳，牠會畫畫。" },
+  zappy:  { en: "Zappy",  zh: "雷雷雲", area: "hidden", say: "Zappy is a small cloud. It makes loud noises.", sayZh: "雷雷雲是一朵小雲，牠會發出很大的聲音。" },
 };
 // 道館：主線到 need 步才開放；對戰時答對一題館主少一顆心，答錯你少一顆心（你有 3 顆）
 const GYMS = [
@@ -1043,6 +1049,11 @@ function critterImg(kind, flip = false) {
     glowy: (g) => { circle(g, 4, 11, 3, "#fff4a0"); circle(g, 4, 11, 2, "#ffd84a"); circle(g, 9, 9, 3, O); circle(g, 9, 9, 2, "#6a5a3a"); P(g, 6, 4, "#d0f0ff", 3, 3); P(g, 10, 4, "#d0f0ff", 3, 3); P(g, 11, 5, O, 1, 2); P(g, 13, 4, O, 1, 2); P(g, 10, 8, "#ffffff"); },
     gully: (g) => { circle(g, 7, 10, 4, O); circle(g, 7, 10, 3, "#f4f4f8"); P(g, 5, 9, "#c8c8d0", 4, 3); circle(g, 11, 6, 3, O); circle(g, 11, 6, 2, "#ffffff"); P(g, 14, 6, "#f2a020", 2, 1); P(g, 12, 5, O); P(g, 6, 14, "#f2a020", 1, 2); P(g, 8, 14, "#f2a020", 1, 2); },
     breezy: (g) => { circle(g, 9, 8, 5, O); circle(g, 9, 8, 4, "#a8e0c8"); P(g, 7, 7, "#5ab09a", 4, 1); P(g, 10, 8, "#5ab09a", 1, 2); P(g, 7, 10, "#5ab09a", 3, 1); P(g, 3, 12, "#a8e0c8", 3, 1); P(g, 1, 13, "#a8e0c8", 3, 1); P(g, 8, 6, O); P(g, 12, 6, O); },
+    leafy: (g) => { P(g, 7, 9, O, 3, 7); P(g, 8, 10, "#8a5a30", 1, 5); circle(g, 8, 6, 5, O); circle(g, 8, 6, 4, "#4aa04a"); circle(g, 6, 4, 2, "#8fd07a"); P(g, 6, 6, O); P(g, 10, 6, O); P(g, 7, 8, "#e07a8a", 3, 1); P(g, 5, 14, O, 2, 1); P(g, 10, 14, O, 2, 1); },
+    crysty: (g) => { circle(g, 7, 10, 4, O); circle(g, 7, 10, 3, "#c8c0d8"); circle(g, 4, 6, 2, O); circle(g, 4, 6, 1, "#e8c0d8"); P(g, 6, 9, O); P(g, 9, 9, O); P(g, 11, 11, "#9a5ad0", 2, 1); P(g, 13, 9, "#b07ae0", 1, 2); P(g, 14, 6, "#d8b0ff", 2, 3); P(g, 15, 5, "#ffffff"); },
+    pumpy: (g) => { circle(g, 8, 10, 6, O); circle(g, 8, 10, 5, "#f08a2a"); P(g, 6, 5, "#d06a1a", 1, 10); P(g, 10, 5, "#d06a1a", 1, 10); P(g, 7, 2, "#3f8a3a", 2, 3); P(g, 9, 2, "#6ac05a", 3, 1); P(g, 5, 9, O, 2, 2); P(g, 10, 9, O, 2, 2); P(g, 6, 13, O, 5, 1); },
+    inky: (g) => { circle(g, 8, 6, 5, O); circle(g, 8, 6, 4, "#8a5ad0"); P(g, 6, 5, "#ffffff", 2, 2); P(g, 10, 5, "#ffffff", 2, 2); P(g, 7, 6, O); P(g, 11, 6, O); for (const x of [3, 6, 9, 12]) { P(g, x, 10, O, 2, 5); P(g, x, 10, "#a07ae0", 1, 4); } },
+    zappy: (g) => { for (const [x, y, r] of [[5, 7, 3], [11, 7, 3], [8, 5, 4]]) circle(g, x, y, r + 1, O); for (const [x, y, r] of [[5, 7, 3], [11, 7, 3], [8, 5, 4]]) circle(g, x, y, r, "#d8dce8"); P(g, 6, 6, O); P(g, 10, 6, O); P(g, 8, 11, "#ffe84a", 2, 2); P(g, 7, 12, "#ffe84a", 2, 2); P(g, 8, 14, "#ffe84a", 1, 2); },
     gargy: (g) => { circle(g, 8, 10, 4, O); circle(g, 8, 10, 3, "#6a5a8a"); P(g, 1, 7, O, 4, 5); P(g, 2, 8, "#8a7aaa", 3, 3); P(g, 11, 7, O, 4, 5); P(g, 11, 8, "#8a7aaa", 3, 3); P(g, 6, 4, O, 1, 3); P(g, 10, 4, O, 1, 3); P(g, 7, 9, "#ffd84a"); P(g, 9, 9, "#ffd84a"); },
   }[kind];
   const base = critterCache[kind] || (critterCache[kind] = mk(16, 16, draw));
@@ -1057,7 +1068,34 @@ function icon(name) { if (!iconURL[name]) iconURL[name] = ICONS[name].toDataURL(
 
 // 地圖格
 const TILE = { GRASS: 0, GRASS2: 1, PATH: 2, WATER: 3, TREE: 4, FENCE: 5, FLOOR: 6, WALL: 7, BRIDGE: 8, BROKEN: 9, DARK: 10, WALLTOP: 11, SAND: 12, PALMWALL: 13,
-  CAVE: 14, CAVEWALL: 15, RAIL: 16, RAILBROKEN: 17, ROCK: 18 };
+  CAVE: 14, CAVEWALL: 15, RAIL: 16, RAILBROKEN: 17, ROCK: 18, H_TREE: 19, H_CAVE: 20, H_PALM: 21 };   // H_*：隱藏關卡入口，長得像旁邊的牆但走得進去
+const HIDE_TILE = { TREE: TILE.H_TREE, CAVEWALL: TILE.H_CAVE, PALMWALL: TILE.H_PALM };
+// 隱藏關卡：主線到 unlock 步，sc 地圖的 (x,y) 那格牆會變成走得進去的入口（不出現在目標、箭頭、地圖標籤）。
+// 裡面的守護者用黑影大盜的打法（護盾要答對英文題才破）；打贏得到稀有小精靈＋隱藏徽章（S.secrets）
+const SECRETS = [
+  { id: "s1", sc: "forest", x: 51, y: 26, wall: "TREE", out: [50.5, 26.7, "left"], unlock: 15, floor: "DARK", room: ["苔蘚洞窟", "Moss Cave"], critter: "leafy", badge: "森林之心", badgeEn: "Forest Heart", color: "#3f8a3a",
+    boss: { name: "苔蘚巨人", hp: 8, shields: [4], speed: 24, look: { hair: "#2f6b34", shirt: "#4a8a3a", pants: "#3a5a2a", skin: "#8fbf7a" }, hi: "誰？誰吵醒了我？", taunt: ["Go away! 走開！", "我是森林的守護者！", "呼嚕嚕……"], lose: ["哎呀……你真厲害。", "你懂森林的語言（language），這隻小樹精就交給你照顧吧！"] } },
+  { id: "s2", sc: "mine", x: 31, y: 19, wall: "CAVEWALL", out: [30.5, 19.7, "left"], unlock: 21, floor: "CAVE", room: ["水晶密室", "Crystal Room"], critter: "crysty", badge: "水晶之星", badgeEn: "Crystal Star", color: "#9a5ad0",
+    boss: { name: "水晶魔像", hp: 10, shields: [6, 3], speed: 22, look: { hair: "#b07ae0", shirt: "#8a6ab0", pants: "#5a4a7a", skin: "#d8c8f0" }, hi: "叮……叮……入侵者！", taunt: ["Stop! 停下來！", "我的身體是水晶做的！", "叮叮噹！"], lose: ["叮……你通過了考驗。", "這隻水晶鼠一直在等勇者，帶牠走吧。"] } },
+  { id: "s3", sc: "village", x: 39, y: 23, wall: "TREE", out: [38.5, 23.7, "left"], unlock: 26, floor: "GRASS2", room: ["秘密南瓜田", "Secret Pumpkin Field"], critter: "pumpy", badge: "豐收金穗", badgeEn: "Harvest Badge", color: "#f08a2a",
+    boss: { name: "稻草人王", hp: 10, shields: [6, 3], speed: 30, look: { hair: "#e8c050", shirt: "#c0702a", pants: "#5a4a8a", skin: "#f0d890" }, hi: "嘿嘿！你找到我的秘密田了！", taunt: ["Catch me! 來抓我啊！", "我跑得很快！", "嘿嘿嘿～"], lose: ["好啦好啦，我認輸！", "這隻南瓜仔最會唱歌，送給你！"] } },
+  { id: "s4", sc: "beach", x: 38, y: 0, wall: "PALMWALL", out: [38.5, 1.8, "down"], unlock: 35, floor: "SAND", room: ["海盜藏寶洞", "Pirate Cave"], critter: "inky", badge: "深海之錨", badgeEn: "Anchor Badge", color: "#3a6ab0",
+    boss: { name: "章魚船長", hp: 12, shields: [8, 4], speed: 28, look: { hair: "#7a3ab0", shirt: "#2a3a6a", pants: "#1a1a2a", skin: "#c890e0" }, hi: "Ahoy! 這是我的藏寶洞！", taunt: ["Arr! 啊哈！", "寶藏是我的！", "看我的八隻手！"], lose: ["Arr……你贏了，水手。", "我的好朋友墨墨章想跟你去冒險！"] } },
+  { id: "s5", sc: "windmill", x: 0, y: 22, wall: "TREE", out: [1.5, 22.7, "right"], unlock: 43, floor: "GRASS", room: ["風暴之丘", "Storm Hill"], critter: "zappy", badge: "雷霆之羽", badgeEn: "Thunder Feather", color: "#e8c020",
+    boss: { name: "風暴巫師", hp: 14, shields: [10, 6, 3], speed: 32, look: { hair: "#e8e8f0", shirt: "#3a3a8a", pants: "#2a2a5a" }, hi: "轟隆隆！你敢來挑戰我？", taunt: ["Thunder! 打雷囉！", "風在我這邊！", "轟隆！"], lose: ["了不起……你是真正的英文勇者！", "這朵雷雷雲送給你，它會保護你。"] } },
+];
+const secretOf = (name) => SECRETS.find((sp) => "secret_" + sp.id === name);
+function buildSecret(sp) {
+  const sc = makeScene("secret_" + sp.id, 14, 10, TILE[sp.floor]), W = TILE[sp.wall];
+  sc.outdoor = false;
+  rect(sc, 0, 0, 13, 0, W); rect(sc, 0, 9, 13, 9, W); rect(sc, 0, 0, 0, 9, W); rect(sc, 13, 0, 13, 9, W);
+  rect(sc, 6, 9, 7, 9, TILE[sp.floor]);
+  for (const [x, y] of [[3, 3], [10, 3], [3, 6], [10, 6]]) setTile(sc, x, y, W);
+  const [tx, ty, dir] = sp.out;
+  sc.warps.push({ x: 6, y: 9, w: 2, h: 1, to: sp.sc, tx, ty, dir });
+  sc.spawn = { tx: 7, ty: 8.4 };
+  rebuildSolid(sc); return sc;
+}
 const SOLID_TILES = new Set([TILE.WATER, TILE.TREE, TILE.FENCE, TILE.WALL, TILE.BROKEN, TILE.WALLTOP, TILE.PALMWALL, TILE.CAVEWALL, TILE.RAILBROKEN, TILE.ROCK]);
 const tileImgs = {};
 function grassTile(base, dark, light, seed, flowers) {
@@ -1096,6 +1134,9 @@ function makeTiles() {
   tileImgs[TILE.RAIL] = [0, 1].map((i) => mk(16, 16, (g) => { g.drawImage(tileImgs[TILE.CAVE][i], 0, 0); railOn(g); }));
   tileImgs[TILE.RAILBROKEN] = [0, 1].map((i) => mk(16, 16, (g) => { g.drawImage(tileImgs[TILE.CAVE][i], 0, 0); P(g, i ? 2 : 6, 3, "#7a5230", 7, 2); P(g, 3, i ? 9 : 6, "#9a9aa8", 2, 5); circle(g, i ? 11 : 4, 11, 3, "#4a3e36"); circle(g, i ? 10 : 5, 10, 2, "#5a4c42"); }));
   tileImgs[TILE.ROCK] = [0, 1].map((i) => mk(16, 16, (g) => { g.drawImage(tileImgs[TILE.PATH][i], 0, 0); circle(g, 8, 9, 7, "#5a5a66"); circle(g, 7, 8, 5, "#7a7a88"); P(g, 5, 5, "#a0a0b0", 3, 2); P(g, 10, 11, "#4a4a56", 3, 2); }));
+  // 隱藏入口：跟原本的樹／岩壁一樣，只多一個不起眼的小洞
+  const hole = (g) => { circle(g, 8, 9, 2, "#120c08"); P(g, 7, 8, "#3a2a20"); };
+  for (const [h, b] of [[TILE.H_TREE, TILE.TREE], [TILE.H_CAVE, TILE.CAVEWALL], [TILE.H_PALM, TILE.PALMWALL]]) tileImgs[h] = tileImgs[b].map((im) => mk(16, 16, (g) => { g.drawImage(im, 0, 0); hole(g); }));
   tileImgs[TILE.BROKEN] = [0, 1].map((i) => mk(16, 16, (g) => { g.drawImage(tileImgs[TILE.WATER][0], 0, 0); P(g, i ? 1 : 6, 3, "#8a6a40", 5, 3); P(g, i ? 8 : 2, 10, "#7a5a36", 6, 2); }));
 }
 
@@ -1374,7 +1415,7 @@ function newSave(seat, look) {
     daily: null, main: { step: 0, foxStarted: false, found: [false, false, false] }, flags: { repaired: false, bridge: false },
     talkedToday: [], npcQuizDay: {}, counters: { day: 0, sales: 0 },
     stats: {}, log: [], settings: { music: 0.4, sfx: 0.7, speak: false }, recentQ: [], fishDay: { day: -1, n: 0 },
-    vehicles: [], ride: null, weapons: [], weapon: null, nextRaid: null, wear: null, skills: [], dex: {}, badges: [],
+    vehicles: [], ride: null, weapons: [], weapon: null, nextRaid: null, wear: null, skills: [], dex: {}, badges: [], secrets: [],
   };
 }
 /* ---------------- 雲端存檔（Google 表單寫入、回應試算表讀取） ----------------
@@ -1397,7 +1438,7 @@ function summaryText() {
   const n = S.log.length, ok = S.log.filter((l) => l.ok).length;
   const weak = VOCAB.filter((w) => wordStat(w.key).w > 0).sort((a, b) => wordStat(b.key).w - wordStat(a.key).w).slice(0, 6).map((w) => w.en);
   const wk = S.exam && S.exam.week, dexN = Object.keys(S.dex || {}).length, bN = (S.badges || []).length;
-  return `第 ${gameDay() + 1} 天・${S.coins} 金・作答 ${n} 題・正確率 ${n ? Math.round((ok / n) * 100) : 0}%・答錯較多：${weak.join(", ") || "無"}${wk ? `・星期小考 ${wk.score}/${wk.total}（第 ${wk.tries || 1} 次）${wk.wrong.length ? `（錯：${wk.wrong.join(", ")}）` : ""}` : ""}${dexN || bN ? `・圖鑑 ${dexN}/${Object.keys(CRITTERS).length}・徽章 ${bN}/${GYMS.length}` : ""}`;
+  return `第 ${gameDay() + 1} 天・${S.coins} 金・作答 ${n} 題・正確率 ${n ? Math.round((ok / n) * 100) : 0}%・答錯較多：${weak.join(", ") || "無"}${wk ? `・星期小考 ${wk.score}/${wk.total}（第 ${wk.tries || 1} 次）${wk.wrong.length ? `（錯：${wk.wrong.join(", ")}）` : ""}` : ""}${dexN || bN ? `・圖鑑 ${dexN}/${Object.keys(CRITTERS).length}・徽章 ${bN}/${GYMS.length}` : ""}${(S.secrets || []).length ? `・隱藏關卡 ${S.secrets.length}/${SECRETS.length}` : ""}`;
 }
 async function cloudSave(beacon = false) {
   if (!cloudOn() || !S) return false;
@@ -2925,13 +2966,20 @@ let boss = null;
 const BOSS_LOOK = { hair: "#1a1a22", shirt: "#3a2a5a", pants: "#15121c" };
 const BOSS_TAUNT = ["哈哈哈！抓不到我！", "珍珠是我的！", "Too slow! 太慢了！", "嘿！看招！"];
 function spawnBoss(sc) {
+  const sp = secretOf(sc);
+  if (sp) {
+    const b = sp.boss;
+    boss = { boss: true, sc, kind: "secret", sp, look: b.look, taunt: b.taunt, x: 7 * T, y: 3 * T + 12, hp: b.hp, shields: b.shields.slice(), shield: false,
+      state: "come", t: 0, hitT: 0, dir: -1, frozen: 0, cd: 2, intro: 1.5, speed: b.speed, def: { name: b.name, hp: b.hp, reward: 0 } };
+    return say(boss, b.hi, 2.5, true);
+  }
   const final = sc === "towertop", hp = final ? 16 : 8, [tx, ty] = final ? [10, 5] : [20, 14];
   boss = { boss: true, sc, kind: "thief", x: tx * T + 8, y: ty * T + 12, hp, shields: final ? [12, 8, 4] : [4], shield: false,
     state: "come", t: 0, hitT: 0, dir: -1, frozen: 0, cd: 2, intro: 1.5, speed: final ? 34 : 28, def: { name: "黑影大盜", hp, reward: 0 } };
   say(boss, final ? "你竟然追到塔頂來了！" : "哈哈哈！我是黑影大盜！", 2.5, true);
 }
 function updateBoss(dt) {
-  const st = S.main.step, want = st === 41 ? "town" : st === 46 ? "towertop" : null;
+  const st = S.main.step, sp = secretOf(scene.name), want = sp && !S.secrets.includes(sp.id) ? scene.name : st === 41 ? "town" : st === 46 ? "towertop" : null;
   if (!want) { boss = null; return; }
   if ((!boss || boss.sc !== want) && scene.name === want) spawnBoss(want);
   const b = boss;
@@ -2945,7 +2993,7 @@ function updateBoss(dt) {
   if (b.moving) { const sp = b.speed * dt, nx = b.x + dx / d * sp, ny = b.y + dy / d * sp; if (!blocked(nx, b.y)) b.x = nx; if (!blocked(b.x, ny)) b.y = ny; return; }
   if (b.cd > 0) return;
   // 撞到玩家：把玩家推開（不扣錢，只是礙事）
-  b.cd = 1.6; Sound.sfx("hit"); shakeT = 0.25; say(b, pick(BOSS_TAUNT), 1.5, true);
+  b.cd = 1.6; Sound.sfx("hit"); shakeT = 0.25; say(b, pick(b.taunt || BOSS_TAUNT), 1.5, true);
   for (let k = 0; k < 7; k++) { const nx = player.x + dx / d * 4, ny = player.y + dy / d * 4; if (blocked(nx, ny)) break; player.x = nx; player.y = ny; }
 }
 function hurtBoss(a, dmg, col) {
@@ -2954,16 +3002,25 @@ function hurtBoss(a, dmg, col) {
   const dx = a.x - player.x, dy = a.y - player.y, d = Math.hypot(dx, dy) || 1, nx = a.x + dx / d * 8, ny = a.y + dy / d * 8;
   if (!blocked(nx, ny)) { a.x = nx; a.y = ny; }
   if (a.shields.length && a.hp <= a.shields[0]) {
-    a.hp = a.shields.shift(); a.shield = true; say(a, "黑影護盾！", 1.5, true);
-    return toast("黑影大盜張開了紫色護盾！再攻擊他會出英文題，答對就能打破", "bad");
+    a.hp = a.shields.shift(); a.shield = true; say(a, a.sp ? "護盾！" : "黑影護盾！", 1.5, true);
+    return toast(`${a.def.name}張開了紫色護盾！再攻擊會出英文題，答對就能打破`, "bad");
   }
   if (a.hp > 0) return say(a, "好痛！", 1, true);
   a.gone = true; burst(a.x, a.y - 8, "#3a2a5a"); burst(a.x, a.y - 8, "#ffd84a");
+  if (a.sp) return secretWin(a.sp);
   if (a.sc === "town") talk("黑影大盜", ["可惡……你很厲害嘛！", "不過海之珍珠（pearl）是我的！", "有本事就到奧丁之塔（Odin's Tower）來拿吧！哈哈哈！"], null, () => {
     advanceMain(42); toast("黑影大盜往西邊逃走了！海風鎮西邊的路打開了", "gold");
   });
   else talk("黑影大盜", ["哇啊啊！我輸了……", "好啦好啦，海之珍珠（pearl）還給你……", "I'm sorry! 我再也不敢了！"], null, () => {
     giveReward({ coins: 100 }); S.flags.pearl = true; advanceMain(47); toast("拿回海之珍珠了！還撿到 100 金。帶回海風鎮交給鎮長海莉", "gold");
+  });
+}
+function secretWin(sp) {
+  if (!S.secrets.includes(sp.id)) S.secrets.push(sp.id);
+  S.dex[sp.critter] = (S.dex[sp.critter] || 0) + 1; giveReward({ coins: 30 }); writeSave();
+  talk(sp.boss.name, sp.boss.lose, null, () => {
+    Sound.sfx("up"); toast(`得到隱藏徽章「${sp.badge}」（${sp.badgeEn}）！隱藏關卡 ${S.secrets.length} / ${SECRETS.length}`, "gold");
+    showDexCard(sp.critter, true);
   });
 }
 function breakShield(a) {
@@ -3019,14 +3076,19 @@ function showDexCard(kind, isNew = false) {
 }
 function openDex(tab = "dex") {
   const all = Object.keys(CRITTERS), got = all.filter((k) => S.dex[k]);
-  const tabs = `<div class="map-tabs"><button class="btn small ${tab === "dex" ? "" : "alt"}" data-act="t_dex">小精靈 ${got.length}/${all.length}</button><button class="btn small ${tab === "badge" ? "" : "alt"}" data-act="t_badge">徽章 ${S.badges.length}/${GYMS.length}</button></div>`;
-  const h = { __closable: true, t_dex: () => openDex("dex"), t_badge: () => openDex("badge") };
+  const tabs = `<div class="map-tabs"><button class="btn small ${tab === "dex" ? "" : "alt"}" data-act="t_dex">小精靈 ${got.length}/${all.length}</button><button class="btn small ${tab === "badge" ? "" : "alt"}" data-act="t_badge">徽章 ${S.badges.length}/${GYMS.length}</button><button class="btn small ${tab === "secret" ? "" : "alt"}" data-act="t_secret">隱藏 ${S.secrets.length}/${SECRETS.length}</button></div>`;
+  const h = { __closable: true, t_dex: () => openDex("dex"), t_badge: () => openDex("badge"), t_secret: () => openDex("secret") };
   let body;
   if (tab === "dex") {
     body = `<p class="muted">小精靈白天會在各個地方散步。靠近按「收服」，答對英文題就能收進圖鑑！</p><div class="dex-grid">${all.map((k) => {
       const c = CRITTERS[k], has = S.dex[k];
       if (has) h["c_" + k] = () => showDexCard(k);
       return `<div class="dex-card ${has ? "" : "unk"}" ${has ? `data-act="c_${k}"` : ""}><img src="${critterImg(k).toDataURL()}" alt=""><b>${has ? c.en : "???"}</b><br>${has ? c.zh : `出沒：${AREA_NAME[c.area]}`}</div>`;
+    }).join("")}</div>`;
+  } else if (tab === "secret") {
+    body = `<p class="muted">每一章的地圖裡都藏著一個不起眼的入口。仔細看看樹、岩壁上有沒有奇怪的小洞，走進去就是隱藏關卡！</p><div class="dex-grid">${SECRETS.map((sp) => {
+      const won = S.secrets.includes(sp.id), open = S.main.step >= sp.unlock;
+      return `<div class="dex-card ${won ? "" : "unk"}"><img src="${badgeImg(sp).toDataURL()}" alt=""><b>${won ? sp.badge : "???"}</b><br>${won ? sp.badgeEn : open ? `藏在${AREA_NAME[sp.sc]}的某個角落` : "主線再前進一些才開放"}</div>`;
     }).join("")}</div>`;
   } else {
     body = `<p class="muted">每位館主都在不同的地方。答對一題，館主少一顆心；答錯一題，你少一顆心。</p><div class="dex-grid">${GYMS.map((gm) => {
@@ -3086,10 +3148,11 @@ function updateMobs(dt) {
 }
 
 /* ---------------- 地圖：看整個區域、自己在哪裡、目標在哪裡 ---------------- */
-const AREA_NAME = { village: "村子", forest: "森林", beach: "海邊", mine: "礦坑", town: "海風鎮", windmill: "風車村", tower: "奧丁之塔", towertop: "塔頂" };
+const AREA_NAME = { hidden: "隱藏關卡", village: "村子", forest: "森林", beach: "海邊", mine: "礦坑", town: "海風鎮", windmill: "風車村", tower: "奧丁之塔", towertop: "塔頂" };
 // 每到一個地方會跳出的地名（商店在村子裡，不另外跳）
 const AREA_TITLE = { village: ["橡果村", "Acorn Village"], forest: ["綠葉森林", "Green Forest"], beach: ["貝殼海灘", "Shell Beach"], mine: ["老礦坑", "Old Mine"], town: ["海風鎮", "Seabreeze Town"],
   windmill: ["風車村", "Windmill Village"], tower: ["奧丁之塔", "Odin's Tower"], towertop: ["塔頂", "Tower Top"] };
+for (const sp of SECRETS) AREA_TITLE["secret_" + sp.id] = sp.room;
 let lastPlace = null;
 function showPlace(name) {
   const place = name === "shop" ? homeArea() : name;
@@ -3191,8 +3254,8 @@ function drawAnimal(a, cx, cy) {
   if (a.delay > 0) return;
   if (a.boss) {
     const x = Math.round(a.x - cx), y = Math.round(a.y - cy);
-    if (!(a.hitT > 0 && Math.floor(a.t * 20) % 2)) drawChar(BOSS_LOOK, a.x, a.y, a.dir < 0 ? "left" : "right", a.moving && !(a.frozen > 0), a.t, cx, cy);
-    P(g, x - 5, y - 11, "#15121c", 10, 2);   // 黑色面罩
+    if (!(a.hitT > 0 && Math.floor(a.t * 20) % 2)) drawChar(a.look || BOSS_LOOK, a.x, a.y, a.dir < 0 ? "left" : "right", a.moving && !(a.frozen > 0), a.t, cx, cy);
+    if (!a.look) P(g, x - 5, y - 11, "#15121c", 10, 2);   // 黑色面罩
     if (a.frozen > 0) { g.fillStyle = "rgba(159,216,255,0.45)"; g.fillRect(x - 8, y - 18, 16, 18); }
     if (a.shield) { g.strokeStyle = "rgba(176,122,224,0.9)"; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y - 8, 13 + Math.sin(clock * 6), 0, Math.PI * 2); g.stroke(); }
     P(g, x - 11, y - 24, "#2b1d14", 22, 4); P(g, x - 10, y - 23, a.shield ? "#b07ae0" : "#e0281c", Math.round(20 * a.hp / a.def.hp), 2);
@@ -3276,6 +3339,8 @@ function enterScene(name, tx, ty, dir) {
   walkPath = null; walkTarget = null;
   customers = []; markDirty();
   spawnCritters(scene);
+  const sp = secretOf(name);
+  if (sp && !S.secrets.includes(sp.id)) setTimeout(() => toast(`你發現了隱藏關卡「${sp.room[0]}」！打敗守護者，可以得到稀有小精靈和隱藏徽章`, "gold"), 600);
   if (name === "windmill" && S.main.step === 42) setTimeout(() => advanceMain(43), 400);
   if (name === "tower" && S.main.step === 44) setTimeout(() => advanceMain(45), 400);
   if (name === "forest" && S.main.step >= MOBS_FROM && !S.skills.length) setTimeout(() => toast("森林裡有怪物！先去找入口旁的魔法師學魔法", "gold"), 600);
@@ -3309,6 +3374,14 @@ function applyFlags() {
     wm.ents.find((e) => e.id === "sign_north").text = st >= 44 ? "↑ 奧丁之塔" : "↑ 奧丁之塔（路被大石頭擋住了，先問問村長阿風）";
     tr.ents.find((e) => e.id === "b_tower").closed = st < 46;
     rebuildSolid(tw5); rebuildSolid(wm); rebuildSolid(tr);
+  }
+  for (const sp of SECRETS) {   // 隱藏入口：主線到了才打開
+    const sc = scenes[sp.sc], room = "secret_" + sp.id, open = st >= sp.unlock;
+    if (!sc || !scenes[room]) continue;
+    setTile(sc, sp.x, sp.y, open ? HIDE_TILE[sp.wall] : TILE[sp.wall]);
+    sc.warps = sc.warps.filter((w) => w.to !== room);
+    if (open) sc.warps.push({ x: sp.x, y: sp.y, w: 1, h: 1, to: room, tx: 7, ty: 8.4, dir: "up" });
+    rebuildSolid(sc);
   }
   const m = scenes.mine;
   if (m) {
@@ -4160,6 +4233,7 @@ function startGame(save) {
     S.ride = flyGift;
   }
   scenes.village = buildVillage(); scenes.forest = buildForest(); scenes.shop = buildShop(); scenes.beach = buildBeach(); scenes.mine = buildMine(); scenes.town = buildTown(); scenes.windmill = buildWindmill(); scenes.tower = buildTower(); scenes.towertop = buildTowerTop();
+  for (const sp of SECRETS) scenes["secret_" + sp.id] = buildSecret(sp);
   for (const gm of GYMS) { const sc = scenes[gm.sc]; addEnt(sc, { id: gm.id, type: "npc", name: gm.name, tx: gm.tx, ty: gm.ty, solid: true, dir: "down", look: gm.look }); rebuildSolid(sc); }
   applyFlags();
   raid = null; mobs = []; boss = null; speeches.length = 0; $("bubbles").innerHTML = "";
