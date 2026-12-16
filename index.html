@@ -606,7 +606,8 @@ const ITEMS = {
   iron:     { zh: "鐵礦", en: "iron", price: 14 },
   gem:      { zh: "寶石", en: "gem",  price: 35 },
   bread:    { zh: "麵包", en: "bread", price: 15 },
-  candy:    { zh: "糖果", en: "candy", price: 12 },   // 第六章：糖果村的彩色軟糖   // 第四章：海風鎮麵包店買得到
+  candy:    { zh: "糖果", en: "candy", price: 12 },
+  snowflake: { zh: "雪花結晶", en: "snowflake", price: 14 },   // 第七章：雪花村的雪地   // 第六章：糖果村的彩色軟糖   // 第四章：海風鎮麵包店買得到
   lamp:     { zh: "礦燈",     en: "lamp",  price: 60,  crafted: true },
   ring:     { zh: "寶石戒指", en: "ring",  price: 95,  crafted: true },
   crown:    { zh: "寶石皇冠", en: "crown", price: 230, crafted: true },
@@ -689,6 +690,7 @@ const NODE_KINDS = {
   iron:     { item: "iron",     min: 1, max: 2, cd: 420,  verb: "挖鐵礦" },
   gem:      { item: "gem",      min: 1, max: 1, cd: 1440, verb: "挖寶石", noTool: true },
   candy:    { item: "candy",    min: 1, max: 2, cd: 300,  verb: "採糖果" },
+  flake:    { item: "snowflake", min: 1, max: 2, cd: 300, verb: "撿雪花" },
   chest:    { cd: 1440, verb: "打開" },
 };
 const UPGRADES = {
@@ -790,7 +792,16 @@ const MAIN = [
   "幫可可做蛋糕：答對 3 題甜點英文",
   "打倒偷吃蛋糕的巧克力怪！",
   "回去告訴棉花糖奶奶好消息",
-  "主線完成！在海風鎮開店，也常去糖果村玩",
+  // ---- 第七章：雪花村 ----
+  "第七章：棉花糖奶奶好像有心事，去找她聊聊",
+  "沿著糖果村東邊的路，前往雪花村",
+  "找雪花村的村長「雪球爺爺」打招呼",
+  "在雪花村的雪地裡撿 5 片雪花結晶（snowflake）",
+  "把雪花結晶交給發明家阿暖，修好暖暖爐",
+  "幫村民想起自己的工作：答對 3 題職業英文",
+  "打倒冰霜巨人！",
+  "回去告訴雪球爺爺好消息",
+  "主線完成！在海風鎮開店，也常去糖果村、雪花村玩",
 ];
 const SEED_SHOP = "綠芽種子店";
 // 交通工具：在戶外騎乘，移動更快
@@ -824,6 +835,7 @@ const CRITTERS = {
   gully:  { en: "Gully",  zh: "小海鷗", area: "town",    say: "Gully flies over the sea. It likes fish.", sayZh: "小海鷗在海上飛，牠喜歡吃魚。" },
   breezy: { en: "Breezy", zh: "小風靈", area: "windmill", say: "Breezy rides on the wind. It is very fast.", sayZh: "小風靈乘著風，跑得非常快。" },
   jelly:  { en: "Jelly",  zh: "果凍寶", area: "candy",   say: "Jelly is soft and jumpy. It smells like strawberry.", sayZh: "果凍寶軟軟的、很會跳，聞起來像草莓。" },
+  frosty: { en: "Frosty", zh: "雪球兔", area: "snow",    say: "Frosty is white like snow. It likes cold days.", sayZh: "雪球兔白白的像雪，牠喜歡冷冷的天氣。" },
   gargy:  { en: "Gargy",  zh: "石像蝠", area: "tower",   say: "Gargy lives near the old tower. It has yellow eyes.", sayZh: "石像蝠住在古塔附近，牠有黃色的眼睛。" },
   // 稀有：只有打贏隱藏關卡的守護者才拿得到（area hidden 不會在野外出現）
   leafy:  { en: "Leafy",  zh: "小樹精", area: "hidden", say: "Leafy is a little tree. It can talk to birds.", sayZh: "小樹精是一棵小樹，牠會跟小鳥說話。" },
@@ -932,6 +944,14 @@ const MAIN_HINT = [
   "跟可可說話，看英文選中文，答對 3 題",
   "靠近巧克力怪按「攻擊」。紫色護盾要答對英文題才能打破",
   "棉花糖奶奶在藍色屋頂的房子前面",
+  "棉花糖奶奶在藍色屋頂的房子前面，按「對話」",
+  "從糖果村的餅乾路一直往東（右邊）走就到了",
+  "雪球爺爺在村子左邊的房子前面，按「對話」",
+  "閃閃發亮的藍色雪花結晶在村子南邊（下面）的雪地，站旁邊按「撿雪花」",
+  "屋頂寫著 WARM 的大房子是阿暖的工作室，阿暖站在門口",
+  "跟阿暖說話，看英文選中文，答對 3 題",
+  "靠近冰霜巨人按「攻擊」。紫色護盾要答對英文題才能打破",
+  "雪球爺爺在村子左邊的房子前面",
   "打開右上角「任務」做每日任務，多賣東西讓商店越來越厲害！",
 ];
 
@@ -1031,6 +1051,7 @@ function makeIcons() {
   ICONS.v_skate = mk(16, 16, (g) => { P(g, 1, 8, "#d04a4a", 14, 3); P(g, 0, 7, "#d04a4a", 2, 2); P(g, 14, 7, "#d04a4a", 2, 2); P(g, 2, 8, "#f08a6a", 12, 1); circle(g, 4, 12, 1, "#2b1d14"); circle(g, 12, 12, 1, "#2b1d14"); });
   ICONS.v_bike = mk(16, 16, (g) => { for (const x of [4, 12]) { circle(g, x, 11, 3, "#2b1d14"); circle(g, x, 11, 2, "#c8c8d0"); P(g, x, 11, "#2b1d14"); } P(g, 4, 7, "#3a7ad0", 8, 2); P(g, 7, 7, "#3a7ad0", 2, 4); P(g, 11, 3, "#2b1d14", 2, 5); P(g, 10, 3, "#8a8a9a", 4, 1); P(g, 3, 5, "#2b1d14", 3, 1); });
   ICONS.candy = mk(16, 16, (g) => { P(g, 1, 6, "#ff9ac8", 3, 4); P(g, 0, 5, "#ff9ac8", 2, 6); P(g, 12, 6, "#ff9ac8", 3, 4); P(g, 14, 5, "#ff9ac8", 2, 6); circle(g, 8, 8, 5, "#2b1d14"); circle(g, 8, 8, 4, "#ff6b9a"); P(g, 6, 5, "#ffffff", 2, 2); P(g, 9, 9, "#ffe066", 2, 1); });
+  ICONS.snowflake = mk(16, 16, (g) => { for (let k = 2; k < 14; k++) { P(g, 7, k, "#4a9ad8", 2, 1); P(g, k, 7, "#4a9ad8", 1, 2); P(g, k, k, "#6bb8e8"); P(g, 15 - k, k, "#6bb8e8"); } for (const [x, y] of [[5, 2], [9, 2], [5, 13], [9, 13], [2, 5], [2, 9], [13, 5], [13, 9]]) P(g, x, y, "#6bb8e8", 2, 1); P(g, 6, 6, "#ffffff", 4, 4); });
   ICONS.bread = mk(16, 16, (g) => { P(g, 2, 6, "#b06a28", 12, 7); P(g, 3, 5, "#c88a40", 10, 2); P(g, 2, 7, "#e0a858", 12, 4); P(g, 4, 6, "#f0c880", 2, 1); for (const x of [5, 8, 11]) P(g, x, 7, "#a05a20", 1, 3); P(g, 2, 12, "#8a4a18", 12, 1); });
   ICONS.v_cloud = mk(16, 16, (g) => { for (const [x, y, r] of [[4, 10, 3], [12, 10, 3], [6, 7, 4], [10, 7, 4], [8, 10, 3]]) circle(g, x, y, r + 1, "#a8c8e8"); for (const [x, y, r] of [[4, 10, 3], [12, 10, 3], [6, 7, 4], [10, 7, 4], [8, 10, 3]]) circle(g, x, y, r, "#ffffff"); P(g, 2, 12, "#dce8f4", 12, 1); });
   ICONS.v_broom = mk(16, 16, (g) => { for (let i = 0; i < 10; i++) P(g, 1 + i, 11 - i, "#8a5a30", 2, 1); P(g, 9, 5, "#d04a4a", 2, 2); for (let i = 0; i < 5; i++) P(g, 10 + i, 2 + i, "#e8c050", 2, 3); P(g, 13, 1, "#f0d890", 2, 2); });
@@ -1077,6 +1098,7 @@ function critterImg(kind, flip = false) {
     inky: (g) => { circle(g, 8, 6, 5, O); circle(g, 8, 6, 4, "#8a5ad0"); P(g, 6, 5, "#ffffff", 2, 2); P(g, 10, 5, "#ffffff", 2, 2); P(g, 7, 6, O); P(g, 11, 6, O); for (const x of [3, 6, 9, 12]) { P(g, x, 10, O, 2, 5); P(g, x, 10, "#a07ae0", 1, 4); } },
     zappy: (g) => { for (const [x, y, r] of [[5, 7, 3], [11, 7, 3], [8, 5, 4]]) circle(g, x, y, r + 1, O); for (const [x, y, r] of [[5, 7, 3], [11, 7, 3], [8, 5, 4]]) circle(g, x, y, r, "#d8dce8"); P(g, 6, 6, O); P(g, 10, 6, O); P(g, 8, 11, "#ffe84a", 2, 2); P(g, 7, 12, "#ffe84a", 2, 2); P(g, 8, 14, "#ffe84a", 1, 2); },
     jelly: (g) => { circle(g, 8, 10, 6, O); circle(g, 8, 10, 5, "#ff7aa8"); g.clearRect(0, 15, 16, 1); P(g, 2, 14, O, 13, 1); P(g, 3, 13, "#ff7aa8", 11, 1); P(g, 5, 7, "#ffd0e0", 3, 2); P(g, 6, 10, O); P(g, 10, 10, O); P(g, 7, 12, "#c0406a", 3, 1); },
+    frosty: (g) => { P(g, 4, 1, O, 3, 7); P(g, 9, 1, O, 3, 7); P(g, 5, 2, "#ffffff", 1, 5); P(g, 10, 2, "#ffffff", 1, 5); circle(g, 8, 10, 6, O); circle(g, 8, 10, 5, "#ffffff"); P(g, 3, 13, "#dce8f4", 11, 2); P(g, 6, 9, O); P(g, 10, 9, O); P(g, 8, 11, "#ff8aa8"); P(g, 4, 11, "#ffc8d8"); P(g, 12, 11, "#ffc8d8"); },
     gargy: (g) => { circle(g, 8, 10, 4, O); circle(g, 8, 10, 3, "#6a5a8a"); P(g, 1, 7, O, 4, 5); P(g, 2, 8, "#8a7aaa", 3, 3); P(g, 11, 7, O, 4, 5); P(g, 11, 8, "#8a7aaa", 3, 3); P(g, 6, 4, O, 1, 3); P(g, 10, 4, O, 1, 3); P(g, 7, 9, "#ffd84a"); P(g, 9, 9, "#ffd84a"); },
   }[kind];
   const base = critterCache[kind] || (critterCache[kind] = mk(16, 16, draw));
@@ -1092,7 +1114,7 @@ function icon(name) { if (!iconURL[name]) iconURL[name] = ICONS[name].toDataURL(
 // 地圖格
 const TILE = { GRASS: 0, GRASS2: 1, PATH: 2, WATER: 3, TREE: 4, FENCE: 5, FLOOR: 6, WALL: 7, BRIDGE: 8, BROKEN: 9, DARK: 10, WALLTOP: 11, SAND: 12, PALMWALL: 13,
   CAVE: 14, CAVEWALL: 15, RAIL: 16, RAILBROKEN: 17, ROCK: 18, H_TREE: 19, H_CAVE: 20, H_PALM: 21,
-  CANDY: 22, CANDY2: 23, BISCUIT: 24, LOLLI: 25, CHOCO: 26, CANE: 27 };   // 22～27：第六章糖果村   // H_*：隱藏關卡入口，長得像旁邊的牆但走得進去
+  CANDY: 22, CANDY2: 23, BISCUIT: 24, LOLLI: 25, CHOCO: 26, CANE: 27, SNOW: 28, SNOW2: 29, ICE: 30, PINE: 31 };   // 28～31：第七章雪花村   // 22～27：第六章糖果村   // H_*：隱藏關卡入口，長得像旁邊的牆但走得進去
 const HIDE_TILE = { TREE: TILE.H_TREE, CAVEWALL: TILE.H_CAVE, PALMWALL: TILE.H_PALM };
 // 隱藏關卡：主線到 unlock 步，sc 地圖的 (x,y) 那格牆會變成走得進去的入口（不出現在目標、箭頭、地圖標籤）。
 // 裡面的守護者用黑影大盜的打法（護盾要答對英文題才破）；打贏得到稀有小精靈＋隱藏徽章（S.secrets）
@@ -1126,7 +1148,7 @@ function buildSecret(sp) {
   sc.spawn = { tx: 7, ty: 8.4 };
   rebuildSolid(sc); return sc;
 }
-const SOLID_TILES = new Set([TILE.LOLLI, TILE.CHOCO, TILE.CANE, TILE.WATER, TILE.TREE, TILE.FENCE, TILE.WALL, TILE.BROKEN, TILE.WALLTOP, TILE.PALMWALL, TILE.CAVEWALL, TILE.RAILBROKEN, TILE.ROCK]);
+const SOLID_TILES = new Set([TILE.ICE, TILE.PINE, TILE.LOLLI, TILE.CHOCO, TILE.CANE, TILE.WATER, TILE.TREE, TILE.FENCE, TILE.WALL, TILE.BROKEN, TILE.WALLTOP, TILE.PALMWALL, TILE.CAVEWALL, TILE.RAILBROKEN, TILE.ROCK]);
 const tileImgs = {};
 function grassTile(base, dark, light, seed, flowers) {
   const r = seeded(seed);
@@ -1179,6 +1201,13 @@ function makeTiles() {
   }));
   tileImgs[TILE.CHOCO] = [0, 1].map((f) => mk(16, 16, (g) => { P(g, 0, 0, "#6b3a1e", 16, 16); for (let y = 2; y < 16; y += 5) { P(g, (f * 4 + y * 3) % 12, y, "#8a5030", 4, 1); P(g, (f * 4 + y * 3 + 8) % 14, y + 2, "#55301a", 3, 1); } }));
   tileImgs[TILE.CANE] = [mk(16, 16, (g) => { g.drawImage(tileImgs[TILE.CANDY][0], 0, 0); for (const y of [6, 10]) for (let x = 0; x < 16; x += 2) P(g, x, y, x % 4 ? "#ffffff" : "#e0283c", 2, 2); for (const x of [2, 12]) { P(g, x, 3, "#ffffff", 2, 11); for (let y = 3; y < 14; y += 3) P(g, x, y, "#e0283c", 2, 1); } })];
+  // 雪花村：雪地、結冰的湖、積雪的松樹
+  const snow = (seed, n) => { const r = seeded(seed); return mk(16, 16, (g) => { P(g, 0, 0, "#f2f7fd", 16, 16); for (let k = 0; k < 10; k++) P(g, Math.floor(r() * 16), Math.floor(r() * 16), r() < 0.5 ? "#e0eaf6" : "#ffffff"); for (let k = 0; k < n; k++) P(g, Math.floor(r() * 15), Math.floor(r() * 15), "#bcd4ec", 1, 1); }); };
+  tileImgs[TILE.SNOW] = [0, 1, 2].map((i) => snow(400 + i, 1));
+  tileImgs[TILE.SNOW2] = [0, 1].map((i) => snow(410 + i, 5));
+  tileImgs[TILE.ICE] = [0, 1].map((f) => mk(16, 16, (g) => { P(g, 0, 0, "#b8def2", 16, 16); for (let y = 2; y < 16; y += 5) P(g, (f * 5 + y * 3) % 12, y, "#e8f8ff", 4, 1); P(g, 3 + f * 6, 9, "#94c4e0", 3, 1); }));
+  tileImgs[TILE.PINE] = [0, 1].map((i) => mk(16, 16, (g) => { g.drawImage(tileImgs[TILE.SNOW][i], 0, 0); P(g, 7, 12, "#6b4226", 2, 4);
+    for (const [y, w] of [[1, 2], [4, 6], [7, 10], [10, 14]]) { P(g, 8 - w / 2, y, "#2b1d14", w, 3); P(g, 9 - w / 2, y, i ? "#2f6b44" : "#3a7a50", w - 2, 2); P(g, 9 - w / 2, y, "#ffffff", w - 2, 1); } }));
   tileImgs[TILE.BROKEN] = [0, 1].map((i) => mk(16, 16, (g) => { g.drawImage(tileImgs[TILE.WATER][0], 0, 0); P(g, i ? 1 : 6, 3, "#8a6a40", 5, 3); P(g, i ? 8 : 2, 10, "#7a5a36", 6, 2); }));
 }
 
@@ -1376,7 +1405,34 @@ function buildCandy() {
   walker(sc, "w_sugar", "小糖", 16, 12, { hair: "#f2c230", shirt: "#ff9ac8", style: "girl", ribbon: "#6bc8ff" }, ["Hi! 歡迎來到糖果村！", "I love candy! 我最愛糖果了！", "這裡的房子都是用餅乾（cookie）做的喔！"]);
   walker(sc, "w_mint", "薄荷", 30, 13, { hair: "#58b368", shirt: "#c8f0c0" }, ["Hello! 我叫薄荷（mint）。", "Ice cream is cold and sweet! 冰淇淋又冰又甜！", "小心巧克力（chocolate）河，掉下去會黏黏的！"]);
   addEnt(sc, { id: "sign_town", type: "sign", tx: 1, ty: 10, solid: true, text: "← 海風鎮" });
+  addEnt(sc, { id: "sign_snow", type: "sign", tx: 38, ty: 10, solid: true, text: "雪花村 →" });   // 第七章：東邊的路（applyFlags 打開）
   sc.warps.push({ x: 0, y: 11, w: 1, h: 2, to: "town", tx: 38.4, ty: 12.4, dir: "left" });
+  sc.spawn = { tx: 1.6, ty: 12.4 };
+  rebuildSolid(sc); return sc;
+}
+// 第七章：糖果村東邊的雪花村（雪地、結冰的湖、松樹）
+function buildSnow() {
+  const sc = makeScene("snow", 40, 24, TILE.SNOW);
+  const r = seeded(71);
+  for (let i = 0; i < sc.tiles.length; i++) if (r() < 0.12) sc.tiles[i] = TILE.SNOW2;
+  rect(sc, 0, 0, 39, 0, TILE.PINE); rect(sc, 0, 23, 39, 23, TILE.PINE); rect(sc, 0, 0, 0, 23, TILE.PINE); rect(sc, 39, 0, 39, 23, TILE.PINE);
+  for (const [x, y] of [[2, 14], [14, 18], [18, 21], [37, 3], [38, 8], [1, 3]]) setTile(sc, x, y, TILE.PINE);
+  rect(sc, 0, 11, 38, 12, TILE.PATH); rect(sc, 20, 13, 21, 22, TILE.PATH);
+  ellipse(sc, 31, 19, 6, 3, TILE.ICE);
+  const bld = (id, tx, w, doorX, roof, roofDark, wall, wallDark, sign) => { addEnt(sc, { id, type: "building", tx, ty: 3, w, h: 5, solid: true, door: { x: doorX, y: 7 }, closed: true, roof, roofDark, wall, wallDark, icing: true, sign }); rect(sc, doorX, 8, doorX, 10, TILE.PATH); };
+  bld("s_house", 3, 6, 6, "#8a6ab0", "#6a4a90", "#f0e8d8", "#c8b8a0");
+  bld("s_fire", 12, 6, 15, "#d04a4a", "#a03030", "#f0e0d0", "#c8a890", "FIRE");
+  bld("s_lab", 22, 8, 26, "#e08a3a", "#b0602a", "#fff4e0", "#e0c8a0", "WARM");
+  bld("s_doc", 33, 5, 35, "#6ab0d0", "#4a88b0", "#ffffff", "#d0dce8", "DOC");
+  const npc = (id, name, tx, ty, look) => addEnt(sc, { id, type: "npc", name, tx, ty, solid: true, dir: "down", look });
+  npc("s_elder", "雪球爺爺", 8, 9, { hair: "#ffffff", shirt: "#8a6ab0", pants: "#4a3a6a" });
+  npc("s_nuan", "發明家阿暖", 28, 9, { hair: "#d0602a", shirt: "#f2c230", pants: "#5a4a3a", style: "girl", ribbon: "#e04a4a" });
+  const node = (kind, x, y) => addEnt(sc, { id: `s_${kind}_${x}_${y}`, type: "node", kind, tx: x, ty: y, solid: false, clearTo: TILE.SNOW });
+  for (const [x, y] of [[5, 17], [8, 18], [10, 16], [5, 20], [10, 20], [7, 21], [16, 15], [17, 19], [25, 15], [36, 14]]) node("flake", x, y);
+  walker(sc, "w_yuki", "小雪", 16, 12, { hair: "#3a3a4a", shirt: "#6bb8e8", style: "girl", ribbon: "#ffffff" }, ["Hi! 歡迎來到雪花村！", "It's cold! 好冷喔！記得穿外套（coat）！", "我最喜歡堆雪人（snowman）了！"]);
+  walker(sc, "w_bing", "冰冰", 30, 13, { hair: "#c8e0f0", shirt: "#3a7ad0" }, ["Hello! 我叫冰冰。", "Winter is snowy. 冬天會下雪。", "結冰的湖（lake）很滑，不能走上去喔！"]);
+  addEnt(sc, { id: "sign_candy", type: "sign", tx: 1, ty: 10, solid: true, text: "← 糖果村" });
+  sc.warps.push({ x: 0, y: 11, w: 1, h: 2, to: "candy", tx: 38.4, ty: 12.4, dir: "left" });
   sc.spawn = { tx: 1.6, ty: 12.4 };
   rebuildSolid(sc); return sc;
 }
@@ -2063,6 +2119,8 @@ function talkNpc(e) {
     if (st === 53) return talk("棉花糖奶奶", "可可在等你一起做蛋糕（cake）喔！");
     if (st === 54) return talk("棉花糖奶奶", "巧克力怪又來偷吃了！快去把牠趕走！");
     if (st === 55) return talk("棉花糖奶奶", ["你趕走了巧克力怪！Thank you so much! 真是太感謝了！", "糖果工廠又可以做糖果了，大家都好開心！", "這是全村送你的謝禮：600 金！以後常來糖果村玩喔！"], null, () => { giveReward({ coins: 600 }); Sound.sfx("up"); toast("第六章完成！你是糖果村的英雄！", "gold"); advanceMain(56); });
+    if (st === 56) return talk("棉花糖奶奶", ["唉……我在擔心東邊的雪花村（Snow Village）。", "那裡的雪球爺爺每個星期都會寄信給我，可是已經好久沒收到了。", "聽說冰霜巨人（Frost Giant）把整個村子都凍住了！", "我請大家把東邊的路鏟開了，你可以去看看嗎？"], null, () => { if (S.main.step === 56) advanceMain(57); });
+    if (st === 57) return talk("棉花糖奶奶", "沿著餅乾路一直往東（右邊）走，就到雪花村了！路上很冷，要小心喔！");
     if (npcQuiz(e, "棉花糖奶奶")) return;
     return talk("棉花糖奶奶", pick(["Sweet! 今天也是甜甜的一天！", "糖果要少吃一點，牙齒才會健康喔！", "Do you like cake? 你喜歡蛋糕嗎？"]));
   }
@@ -2075,6 +2133,26 @@ function talkNpc(e) {
     if (st === 54) return talk("廚師可可", S.weapon ? "巧克力怪就在工廠前面！快打倒牠！" : "你沒有武器嗎？先回海風鎮找鐵匠阿鋼買一把！");
     if (npcQuiz(e, "廚師可可")) return;
     return talk("廚師可可", pick(["Chocolate, cookie, cake... 我都會做！", "彩虹機器今天也轉得好順！", "要不要吃一塊餅乾（cookie）？"]));
+  }
+  if (e.id === "s_elder") {
+    if (st <= 58) return talk("雪球爺爺", ["Brr... 好冷好冷！你是從糖果村來的嗎？", "我是雪花村的村長，大家都叫我雪球爺爺。", "前幾天，冰霜巨人（Frost Giant）跑來，把村子的暖暖爐弄壞了。", "村民都凍僵了，不能工作（work）……", "發明家阿暖說，只要 5 片雪花結晶（snowflake）就能修好暖暖爐。", "雪花結晶在村子南邊的雪地裡，你可以幫忙撿嗎？"], null, () => { if (S.main.step <= 58) advanceMain(59); });
+    if (st === 59) return talk("雪球爺爺", "雪花結晶在村子南邊（下面）的雪地裡，閃閃發亮、藍藍的就是！");
+    if (st === 60) return talk("雪球爺爺", "撿到了？快拿去給屋頂寫著 WARM 的工作室，交給發明家阿暖！");
+    if (st === 61) return talk("雪球爺爺", "村民醒來了，可是忘記自己的工作是什麼……阿暖在幫他們想，你去幫忙吧！");
+    if (st === 62) return talk("雪球爺爺", "冰霜巨人又來了！快去把他趕走！");
+    if (st === 63) return talk("雪球爺爺", ["你打敗了冰霜巨人！Thank you! 謝謝你！", "暖暖爐又熱起來了，消防員、醫生、農夫……大家都回去工作了！", "這是全村送你的謝禮：700 金！冬天也要常來玩喔！"], null, () => { if (S.main.step !== 63) return; giveReward({ coins: 700 }); Sound.sfx("up"); toast("第七章完成！你是雪花村的英雄！", "gold"); advanceMain(64); });
+    if (npcQuiz(e, "雪球爺爺")) return;
+    return talk("雪球爺爺", pick(["Snow is white. 雪是白色的。", "冬天（winter）要多喝熱湯喔！", "Do you like snowmen? 你喜歡雪人嗎？"]));
+  }
+  if (e.id === "s_nuan") {
+    if (st < 60) return talk("發明家阿暖", ["我是發明家阿暖！這台暖暖爐是我做的。", st < 59 ? "被冰霜巨人弄壞了……唉。" : "你在幫忙撿雪花結晶嗎？撿到 5 片就拿來給我！"]);
+    if (st === 60) return (S.inv.snowflake || 0) >= 5
+      ? talk("發明家阿暖", ["哇！是雪花結晶（snowflake）！", "有了這些，暖暖爐就能修好了！"], [{ label: "交出 5 片雪花結晶", fn: () => { addItem("snowflake", -5); Sound.sfx("up"); advanceMain(61); talk("發明家阿暖", ["（轟——暖暖爐亮起來了！好溫暖！）", "村民慢慢醒過來了，可是他們凍太久，忘記自己的工作（job）是什麼……", "看英文說出他們的工作，幫他們想起來吧！"]); } }, { label: "等一下", alt: true }])
+      : talk("發明家阿暖", `雪花結晶還不夠喔，要 5 片。你現在有 ${S.inv.snowflake || 0} 片。`);
+    if (st === 61) return talk("發明家阿暖", "幫村民想起自己的工作！答對 3 題職業英文就好。", [{ label: "開始！", fn: jobQuiz }, { label: "等一下", alt: true }]);
+    if (st === 62) return talk("發明家阿暖", S.weapon ? "冰霜巨人在工作室前面！快打倒他！" : "你沒有武器嗎？先回海風鎮找鐵匠阿鋼買一把！");
+    if (npcQuiz(e, "發明家阿暖")) return;
+    return talk("發明家阿暖", pick(["暖暖爐今天也好溫暖！", "我下一個發明是會飛的雪橇！", "Fireman, doctor, farmer... 大家都回去工作了！"]));
   }
   if (e.id === "captain" || e.id === "captain_t") {
     const there = e.id === "captain_t";   // 搭船免費
@@ -2194,8 +2272,10 @@ function talkNpc(e) {
 // 第三章：把做好的衣服送給村民，完成這一步主線
 // 第六章：做蛋糕，看甜點英文選中文，答對 3 題（固定題庫，不用老師的單字表）
 const SWEETS = [["candy", "糖果"], ["cake", "蛋糕"], ["cookie", "餅乾"], ["chocolate", "巧克力"], ["ice cream", "冰淇淋"], ["lollipop", "棒棒糖"], ["donut", "甜甜圈"], ["sweet", "甜的"]];
-function cakeQuiz() {
-  const [en, zh] = pick(SWEETS), opts = shuffle([zh, ...shuffle(SWEETS.filter((d) => d[0] !== en).map((d) => d[1])).slice(0, 3)]);
+// 固定題庫的看英文選中文：答對 need 題才過，進度存在 S.main[key]
+function wordQuiz(bank, key, who, tag, need, done) {
+  const again = () => wordQuiz(bank, key, who, tag, need, done);
+  const [en, zh] = pick(bank), opts = shuffle([zh, ...shuffle(bank.filter((d) => d[0] !== en).map((d) => d[1])).slice(0, 3)]);
   const h = { say: () => speak(en, true) };
   opts.forEach((o, k) => { h["o" + k] = () => {
     const ok = o === zh;
@@ -2204,19 +2284,28 @@ function cakeQuiz() {
     Sound.sfx(ok ? "right" : "wrong");
     setTimeout(() => {
       closeModal();
-      if (!ok) return talk("廚師可可", `沒關係，再試一次！（已經答對 ${S.main.cake || 0} / 3 題）`, [{ label: "再試一次", fn: cakeQuiz }, { label: "等一下", alt: true }]);
-      S.main.cake = (S.main.cake || 0) + 1; markDirty();
-      if (S.main.cake < 3) return cakeQuiz();
-      advanceMain(54); Sound.sfx("alarm");
-      talk("廚師可可", ["答對 3 題了！蛋糕（cake）做好了！", "咦？外面怎麼這麼吵……", "不好了！巧克力怪跑來把蛋糕偷吃掉了！快去打倒牠！"]);
+      if (!ok) return talk(who, `沒關係，再試一次！（已經答對 ${S.main[key] || 0} / ${need} 題）`, [{ label: "再試一次", fn: again }, { label: "等一下", alt: true }]);
+      S.main[key] = (S.main[key] || 0) + 1; markDirty();
+      if (S.main[key] < need) return again();
+      done();
     }, ok ? 1000 : 2200);
   }; });
-  openModal(`<span class="q-tag">做蛋糕 ${(S.main.cake || 0) + 1} / 3</span><div class="q-prompt">${en}</div>
+  openModal(`<span class="q-tag">${tag} ${(S.main[key] || 0) + 1} / ${need}</span><div class="q-prompt">${en}</div>
     <div class="q-sub">這個英文是什麼意思？ <button class="speak" data-act="say">聽發音</button></div>
     <div class="q-opts">${opts.map((o, k) => `<button class="q-opt" data-act="o${k}">${o}</button>`).join("")}</div>
     <div class="q-feedback" id="q-fb"></div>`, h);
   speak(en);
 }
+const cakeQuiz = () => wordQuiz(SWEETS, "cake", "廚師可可", "做蛋糕", 3, () => {
+  advanceMain(54); Sound.sfx("alarm");
+  talk("廚師可可", ["答對 3 題了！蛋糕（cake）做好了！", "咦？外面怎麼這麼吵……", "不好了！巧克力怪跑來把蛋糕偷吃掉了！快去打倒牠！"]);
+});
+// 第七章：幫村民想起工作，職業英文（固定題庫）
+const JOBS = [["fireman", "消防員"], ["police officer", "警察"], ["doctor", "醫生"], ["nurse", "護理師"], ["farmer", "農夫"], ["driver", "司機"], ["cook", "廚師"], ["teacher", "老師"]];
+const jobQuiz = () => wordQuiz(JOBS, "job", "發明家阿暖", "想起工作", 3, () => {
+  advanceMain(62); Sound.sfx("alarm");
+  talk("發明家阿暖", ["太好了！大家都想起自己的工作了！", "咚！咚！咚！……地板在搖？", "不好了！冰霜巨人回來了！快去打倒他！"]);
+});
 function gateQuiz() {
   askQuestion("gate", { force: true, label: `${(S.main.gate || 0) + 1}/3` }, (r) => {
     if (r === "none") return toast("現在沒有題目可以出，請老師檢查單字表", "bad");
@@ -2527,6 +2616,7 @@ function doGather(e) {
     if (S.main.step === 1 && def.item === "wood") advanceMain(2);
     if (S.main.step === 19 && def.item === "iron" && (S.inv.iron || 0) >= 3) { advanceMain(20); talk("礦工的筆記", "你在地上撿到一張紙條：\n「礦車壞了，鐵軌也斷了……要 5 個鐵礦和 10 個木材才修得好。我先往深處走了。——老石」"); }
     if (S.main.step === 51 && def.item === "candy" && (S.inv.candy || 0) >= 5) advanceMain(52);
+    if (S.main.step === 59 && def.item === "snowflake" && (S.inv.snowflake || 0) >= 5) advanceMain(60);
     if (S.main.step === 23 && def.item === "gem") { advanceMain(24); talk("礦工老石", "挖到寶石了！把寶石和鐵礦做成寶石戒指（ring），送給村長當禮物吧！"); }
     if (S.main.step === 11 && def.item === "shell" && (S.inv.shell || 0) >= 5) { advanceMain(12); toast("貝殼收集好了！去找漁夫阿海", "gold"); }
     if (S.main.step === 9 && def.item === "honey") { advanceMain(10); talk("村長的信", "聽說你拿到森林深處的蜂蜜了！你已經是村子裡最棒的商店老闆。這是獎勵：100 金！", null, () => giveReward({ coins: 100 })); }
@@ -3090,6 +3180,11 @@ function spawnBoss(sc) {
       state: "come", t: 0, hitT: 0, dir: -1, frozen: 0, cd: 2, intro: 1.5, speed: b.speed, def: { name: b.name, hp: b.hp, reward: 0 } };
     return say(boss, b.hi, 2.5, true);
   }
+  if (sc === "snow") {
+    boss = { boss: true, sc, kind: "frost", look: { hair: "#ffffff", shirt: "#7ab8e0", pants: "#3a5a8a", skin: "#c8e4f4" }, taunt: ["冷冷冷！全部凍起來！", "Freeze! 不准動！", "暴風雪來囉！"],
+      x: 26 * T + 8, y: 14 * T + 12, hp: 14, shields: [10, 5], shield: false, state: "come", t: 0, hitT: 0, dir: -1, frozen: 0, cd: 2, intro: 1.5, speed: 30, def: { name: "冰霜巨人", hp: 14, reward: 0 } };
+    return say(boss, "呼——是誰把暖暖爐修好的？", 2.5, true);
+  }
   if (sc === "candy") {
     boss = { boss: true, sc, kind: "choco", look: { hair: "#4a2a14", shirt: "#6b3a1e", pants: "#4a2a14", skin: "#a0683a" }, taunt: ["糖果都是我的！", "Yummy! 好好吃！", "巧克力攻擊！"],
       x: 26 * T + 8, y: 14 * T + 12, hp: 12, shields: [8, 4], shield: false, state: "come", t: 0, hitT: 0, dir: -1, frozen: 0, cd: 2, intro: 1.5, speed: 30, def: { name: "巧克力怪", hp: 12, reward: 0 } };
@@ -3101,7 +3196,7 @@ function spawnBoss(sc) {
   say(boss, final ? "你竟然追到塔頂來了！" : "哈哈哈！我是黑影大盜！", 2.5, true);
 }
 function updateBoss(dt) {
-  const st = S.main.step, sp = secretOf(scene.name), want = sp && !S.secrets.includes(sp.id) ? scene.name : st === 41 ? "town" : st === 46 ? "towertop" : st === 54 ? "candy" : null;
+  const st = S.main.step, sp = secretOf(scene.name), want = sp && !S.secrets.includes(sp.id) ? scene.name : st === 41 ? "town" : st === 46 ? "towertop" : st === 54 ? "candy" : st === 62 ? "snow" : null;
   if (!want) { boss = null; return; }
   if ((!boss || boss.sc !== want) && scene.name === want) spawnBoss(want);
   const b = boss;
@@ -3131,6 +3226,7 @@ function hurtBoss(a, dmg, col) {
   a.gone = true; burst(a.x, a.y - 8, "#3a2a5a"); burst(a.x, a.y - 8, "#ffd84a");
   if (a.sp) return secretWin(a.sp);
   // 先推進主線再播對話：對話被別的視窗打斷也不會卡關（大盜打倒後不會再出現）
+  if (a.sc === "snow") { advanceMain(63); return talk("冰霜巨人", ["呼……好熱……我快融化了……", "I'm sorry! 對不起！我只是怕熱，才把暖暖爐弄壞……", "我回北邊的山上住，不會再來搗亂了！"], null, () => toast("冰霜巨人跑走了！回去告訴雪球爺爺", "gold")); }
   if (a.sc === "candy") { advanceMain(55); return talk("巧克力怪", ["嗚嗚……我只是太愛吃甜食了……", "I'm sorry! 對不起！我以後會自己做蛋糕，不再偷吃了！"], null, () => toast("巧克力怪跑走了！回去告訴棉花糖奶奶", "gold")); }
   if (a.sc === "town") { advanceMain(42); talk("黑影大盜", ["可惡……你很厲害嘛！", "不過海之珍珠（pearl）是我的！", "有本事就到奧丁之塔（Odin's Tower）來拿吧！哈哈哈！"], null, () => toast("黑影大盜往西邊逃走了！海風鎮西邊的路打開了", "gold")); }
   else { giveReward({ coins: 100 }); S.flags.pearl = true; advanceMain(47); talk("黑影大盜", ["哇啊啊！我輸了……", "好啦好啦，海之珍珠（pearl）還給你……", "I'm sorry! 我再也不敢了！"], null, () => toast("拿回海之珍珠了！還撿到 100 金。帶回海風鎮交給鎮長海莉", "gold")); }
@@ -3268,10 +3364,10 @@ function updateMobs(dt) {
 }
 
 /* ---------------- 地圖：看整個區域、自己在哪裡、目標在哪裡 ---------------- */
-const AREA_NAME = { candy: "糖果村", hidden: "隱藏關卡", village: "村子", forest: "森林", beach: "海邊", mine: "礦坑", town: "海風鎮", windmill: "風車村", tower: "奧丁之塔", towertop: "塔頂" };
+const AREA_NAME = { snow: "雪花村", candy: "糖果村", hidden: "隱藏關卡", village: "村子", forest: "森林", beach: "海邊", mine: "礦坑", town: "海風鎮", windmill: "風車村", tower: "奧丁之塔", towertop: "塔頂" };
 // 每到一個地方會跳出的地名（商店在村子裡，不另外跳）
 const AREA_TITLE = { village: ["橡果村", "Acorn Village"], forest: ["綠葉森林", "Green Forest"], beach: ["貝殼海灘", "Shell Beach"], mine: ["老礦坑", "Old Mine"], town: ["海風鎮", "Seabreeze Town"],
-  windmill: ["風車村", "Windmill Village"], tower: ["奧丁之塔", "Odin's Tower"], towertop: ["塔頂", "Tower Top"], candy: ["糖果村", "Candy Village"] };
+  windmill: ["風車村", "Windmill Village"], tower: ["奧丁之塔", "Odin's Tower"], towertop: ["塔頂", "Tower Top"], candy: ["糖果村", "Candy Village"], snow: ["雪花村", "Snow Village"] };
 for (const sp of SECRETS) AREA_TITLE["secret_" + sp.id] = sp.room;
 let lastPlace = null;
 function showPlace(name) {
@@ -3283,16 +3379,17 @@ function showPlace(name) {
 }
 const BLD_NAME = { b_shop: ["商店", "擺貨賣東西"], b_mayor: ["村長家", "主線任務"], b_work: ["工匠", "升級・買武器"], b_hut: ["漁夫小屋", ""],
   b_townhall: ["鎮公所", ""], b_bakery: ["麵包店", ""], b_myshop: ["你的商店", "擺貨賣東西"], b_smith: ["鐵匠鋪", ""], b_light: ["燈塔", ""], b_tower: ["奧丁之塔", ""],
-  c_house: ["奶奶家", ""], c_ice: ["冰淇淋店", ""], c_factory: ["糖果工廠", ""], c_cookie: ["餅乾屋", ""] };   // 門口有人物說明的，建築就只寫名字
+  c_house: ["奶奶家", ""], c_ice: ["冰淇淋店", ""], c_factory: ["糖果工廠", ""], c_cookie: ["餅乾屋", ""],
+  s_house: ["爺爺家", ""], s_fire: ["消防隊", ""], s_lab: ["阿暖工作室", ""], s_doc: ["診所", ""] };   // 門口有人物說明的，建築就只寫名字
 const NPC_ROLE = { mayor: "主線任務", craft: "升級・武器", granny: "種子・訂單", tailor: "做衣服", fisher: "釣魚", wheel: "交通工具", mage: "學魔法",
-  captain: "搭船", captain_t: "搭船・交通工具", t_mayor: "主線任務", c_granny: "糖果村村長", c_coco: "糖果工廠", keeper: "修燈塔", smith: "升級・武器", market: "種子・訂單", baker: "賣麵包", chief: "風車村村長", statue: "守門", gym1: "道館館主", gym2: "道館館主", gym3: "道館館主", gym4: "道館館主", gym5: "道館館主" };
+  captain: "搭船", captain_t: "搭船・交通工具", t_mayor: "主線任務", c_granny: "糖果村村長", c_coco: "糖果工廠", s_elder: "雪花村村長", s_nuan: "發明家", keeper: "修燈塔", smith: "升級・武器", market: "種子・訂單", baker: "賣麵包", chief: "風車村村長", statue: "守門", gym1: "道館館主", gym2: "道館館主", gym3: "道館館主", gym4: "道館館主", gym5: "道館館主" };
 const homeArea = () => S.flags.shopTown ? "town" : "village";   // 商店在哪一區（第四章會搬到海風鎮）
 const homeDoor = () => (S.flags.shopTown ? scenes.town.ents.find((e) => e.id === "b_myshop") : scenes.village.ents.find((e) => e.id === "b_shop")).door;
 const mapHere = () => scene.name === "shop" ? homeArea() : scene.name;   // 在商店裡就看商店所在的區域
 // full=false 是右上角的小地圖：只畫地形、建築、目標星星和你
 function drawMap(cv, name, s, full) {
   const here = mapHere(), sc = scenes[name];
-  const open = ["village", "forest", ...(S.flags.beach ? ["beach"] : []), ...(S.flags.mine ? ["mine"] : []), ...(S.flags.town ? ["town"] : []), ...(S.main.step >= 42 ? ["windmill"] : []), ...(S.main.step >= 44 ? ["tower"] : []), ...(S.main.step >= 46 ? ["towertop"] : []), ...(S.main.step >= 49 ? ["candy"] : [])];
+  const open = ["village", "forest", ...(S.flags.beach ? ["beach"] : []), ...(S.flags.mine ? ["mine"] : []), ...(S.flags.town ? ["town"] : []), ...(S.main.step >= 42 ? ["windmill"] : []), ...(S.main.step >= 44 ? ["tower"] : []), ...(S.main.step >= 46 ? ["towertop"] : []), ...(S.main.step >= 49 ? ["candy"] : []), ...(S.main.step >= 57 ? ["snow"] : [])];
   const W = sc.w * s, H = sc.h * s, k = 3;   // 畫成 3 倍解析度，字在平板上才清楚
   cv.width = W * k; cv.height = H * k;
   const c = cv.getContext("2d"); c.scale(k, k); c.imageSmoothingEnabled = false;
@@ -3466,6 +3563,7 @@ function enterScene(name, tx, ty, dir) {
   if (name === "windmill" && S.main.step === 42) setTimeout(() => advanceMain(43), 400);
   if (name === "tower" && S.main.step === 44) setTimeout(() => advanceMain(45), 400);
   if (name === "candy" && S.main.step === 49) setTimeout(() => advanceMain(50), 400);
+  if (name === "snow" && S.main.step === 57) setTimeout(() => advanceMain(58), 400);
   if (name === "forest" && S.main.step >= MOBS_FROM && !S.skills.length) setTimeout(() => toast("森林裡有怪物！先去找入口旁的魔法師學魔法", "gold"), 600);
 }
 function applyFlags() {
@@ -3502,6 +3600,15 @@ function applyFlags() {
     tw5.warps = tw5.warps.filter((w) => w.to !== "candy");
     if (st >= 49) tw5.warps.push({ x: 39, y: 11, w: 1, h: 2, to: "candy", tx: 1.6, ty: 12.4, dir: "right" });
     rebuildSolid(tw5); rebuildSolid(wm); rebuildSolid(tr);
+  }
+  // 第七章：糖果村東邊往雪花村的路
+  const cd = scenes.candy;
+  if (cd && scenes.snow) {
+    rect(cd, 39, 11, 39, 12, st >= 57 ? TILE.BISCUIT : TILE.LOLLI);
+    cd.ents.find((e) => e.id === "sign_snow").text = st >= 57 ? "雪花村 →" : "雪花村 →（路被雪堵住了）";
+    cd.warps = cd.warps.filter((w) => w.to !== "snow");
+    if (st >= 57) cd.warps.push({ x: 39, y: 11, w: 1, h: 2, to: "snow", tx: 1.6, ty: 12.4, dir: "right" });
+    rebuildSolid(cd);
   }
   for (const sp of SECRETS) {   // 隱藏入口：主線到了才打開
     const sc = scenes[sp.sc], room = "secret_" + sp.id, open = st >= sp.unlock;
@@ -3577,6 +3684,8 @@ function objectiveText() {
   if (st === 45) return `${MAIN[45]}（${S.main.gate || 0}/3）`;
   if (st === 51) return `${MAIN[51]}（${Math.min(5, S.inv.candy || 0)}/5）`;
   if (st === 53) return `${MAIN[53]}（${S.main.cake || 0}/3）`;
+  if (st === 59) return `${MAIN[59]}（${Math.min(5, S.inv.snowflake || 0)}/5）`;
+  if (st === 61) return `${MAIN[61]}（${S.main.job || 0}/3）`;
   return MAIN[Math.min(st, MAIN.length - 1)];
 }
 function objectiveHint() {
@@ -3605,7 +3714,7 @@ function objectiveHint() {
 // 海風鎮只能搭船：目標在對岸時，先帶去找船長
 function objectiveTarget() {
   const t = mainTarget(); if (!t || !t.e) return t;
-  const far = (sc) => ["town", "windmill", "tower", "towertop", "candy"].includes(sc) || (sc === "shop" && S.flags.shopTown);
+  const far = (sc) => ["town", "windmill", "tower", "towertop", "candy", "snow"].includes(sc) || (sc === "shop" && S.flags.shopTown);
   if (far(t.sc) && !far(scene.name)) return { sc: "beach", e: scenes.beach.ents.find((x) => x.id === "captain") };
   if (!far(t.sc) && far(scene.name)) return { sc: "town", e: scenes.town.ents.find((x) => x.id === "captain_t") };
   return t;
@@ -3670,7 +3779,14 @@ function mainTarget() {
     case 37: return find("shop", "counter");
     case 38: return find("town", ["smith", "market", "baker"].find((id) => !(S.main.met || []).includes(id)) || "t_mayor");
     case 40: case 47: case 48: return find("town", "t_mayor");
-    case 49: case 50: case 55: return find("candy", "c_granny");
+    case 49: case 50: case 55: case 56: return find("candy", "c_granny");
+    case 57: case 58: case 63: return find("snow", "s_elder");
+    case 59: return nearestNode("flake", "snow");
+    case 60: case 61: return find("snow", "s_nuan");
+    case 62:
+      if (!S.weapon) return find("town", "smith");
+      if (boss && !boss.gone && boss.sc === scene.name) return { sc: "snow", e: { tx: boss.x / T - 0.5, ty: boss.y / T - 1.2, w: 1, h: 1 } };
+      return { sc: "snow", e: { tx: 26, ty: 13, w: 1, h: 1 } };
     case 51: return nearestNode("candy", "candy");
     case 52: case 53: return find("candy", "c_coco");
     case 54:
@@ -3905,6 +4021,13 @@ function drawTinyText(str, x, y) { let cx = x; for (const ch of str) { const m =
 function drawNode(e, x, y) {
   const ready = nodeReady(e);
   switch (e.kind) {
+    case "flake": {   // 雪花結晶：撿完剩一點雪
+      if (!ready) { P(g, x + 5, y + 13, "#bcd4ec", 2, 1); P(g, x + 9, y + 12, "#bcd4ec", 2, 1); return; }
+      g.fillStyle = "#0001"; g.fillRect(x + 3, y + 14, 10, 2);
+      g.drawImage(ICONS.snowflake, x, y - 1);
+      if (Math.sin(clock * 3 + e.tx) > 0.8) P(g, x + 13, y + 2, "#ffffff", 1, 1);
+      return;
+    }
     case "candy": {   // 彩色軟糖：採完剩下一點糖粒
       const col = ["#ff6b9a", "#6bc8ff", "#ffe066", "#8fe08a", "#b07ae0"][(e.tx * 7 + e.ty) % 5];
       if (!ready) { P(g, x + 5, y + 13, col, 2, 1); P(g, x + 9, y + 12, col, 2, 1); return; }
@@ -4151,7 +4274,7 @@ function render() {
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     let t = scene.tiles[ty * scene.w + tx];
     if (t === TILE.FLOOR && scene.name === "shop" && !S.flags.repaired && (tx * 7 + ty * 3) % 11 === 0) { g.drawImage(tileImgs[TILE.FLOOR][1], tx * T - cx, ty * T - cy); continue; }
-    const v = tileImgs[t]; const img = t === TILE.WATER || t === TILE.CHOCO ? v[wf] : t === TILE.FLOOR ? v[0] : v[(tx * 31 + ty * 17) % v.length];
+    const v = tileImgs[t]; const img = t === TILE.WATER || t === TILE.CHOCO || t === TILE.ICE ? v[wf] : t === TILE.FLOOR ? v[0] : v[(tx * 31 + ty * 17) % v.length];
     g.drawImage(img, tx * T - cx, ty * T - cy);
   }
   if (scene.name === "shop") drawShopDecor(cx, cy);
@@ -4389,7 +4512,7 @@ function startGame(save) {
     if (!S.vehicles.includes(flyGift)) S.vehicles.push(flyGift);
     S.ride = flyGift;
   }
-  scenes.village = buildVillage(); scenes.forest = buildForest(); scenes.shop = buildShop(); scenes.beach = buildBeach(); scenes.mine = buildMine(); scenes.town = buildTown(); scenes.windmill = buildWindmill(); scenes.tower = buildTower(); scenes.towertop = buildTowerTop(); scenes.candy = buildCandy();
+  scenes.village = buildVillage(); scenes.forest = buildForest(); scenes.shop = buildShop(); scenes.beach = buildBeach(); scenes.mine = buildMine(); scenes.town = buildTown(); scenes.windmill = buildWindmill(); scenes.tower = buildTower(); scenes.towertop = buildTowerTop(); scenes.candy = buildCandy(); scenes.snow = buildSnow();
   for (const sp of SECRETS) scenes["secret_" + sp.id] = buildSecret(sp);
   for (const gm of GYMS) { const sc = scenes[gm.sc]; addEnt(sc, { id: gm.id, type: "npc", name: gm.name, tx: gm.tx, ty: gm.ty, solid: true, dir: "down", look: gm.look }); rebuildSolid(sc); }
   applyFlags();
