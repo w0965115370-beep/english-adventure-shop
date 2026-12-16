@@ -652,7 +652,7 @@ const CROPS = {
   strawberry: { seed: 8,  grow: 360,  yield: [1, 2] },
   sunflower:  { seed: 10, grow: 480,  yield: [1, 1] },
   pumpkin:    { seed: 15, grow: 1080, yield: [1, 1], needBridge: true },
-  cotton:     { seed: 6,  grow: 300,  yield: [1, 2], needStep: 26 },
+  cotton:     { seed: 6,  grow: 150,  yield: [1, 2], needStep: 26 },   // 2026-12-16 第三章太久：300→150（現實約 2 分鐘）
 };
 const FARM_PLOTS = 12;
 const NUM_EN = ["zero", "one", "two", "three", "four", "five"];
@@ -670,12 +670,12 @@ const RECIPES = [
   { out: "lamp",       need: { iron: 2, coal: 1 }, spell: "lamp", needMine: true },
   { out: "ring",       need: { gem: 1, iron: 1 },  spell: "ring", needMine: true },
   { out: "crown",      need: { gem: 3, iron: 2 },  spell: "crown", needMine: true },
-  { out: "cloth",  need: { cotton: 2 }, needStep: 26 },
-  { out: "shirt",  need: { cloth: 2 }, spell: "shirt", needStep: 26 },
-  { out: "shorts", need: { cloth: 2 }, spell: "shorts", needStep: 26 },
-  { out: "dress",  need: { cloth: 3, flower: 2 }, spell: "dress", needStep: 26 },
-  { out: "jacket", need: { cloth: 3, iron: 1 }, spell: "jacket", needStep: 26 },
-  { out: "coat",   need: { cloth: 4, shell: 2 }, spell: "coat", needStep: 26 },
+  { out: "cloth",  need: { cotton: 1 }, needStep: 26 },   // 2026-12-16 第三章減量：全章 28 棉花→8
+  { out: "shirt",  need: { cloth: 1 }, spell: "shirt", needStep: 26 },
+  { out: "shorts", need: { cloth: 1 }, spell: "shorts", needStep: 26 },
+  { out: "dress",  need: { cloth: 2, flower: 2 }, spell: "dress", needStep: 26 },
+  { out: "jacket", need: { cloth: 2, iron: 1 }, spell: "jacket", needStep: 26 },
+  { out: "coat",   need: { cloth: 2, shell: 2 }, spell: "coat", needStep: 26 },
 ];
 const NODE_KINDS = {
   tree:     { item: "wood",     min: 1, max: 2, cd: 240,  verb: "砍樹" },
@@ -916,12 +916,12 @@ const MAIN_HINT = [
   "跟著箭頭去找村長，按「對話」",
   "裁縫師小線在雜貨婆婆的右邊，按「對話」",
   "在農田播種棉花 → 澆水 → 收成。種子用完可以跟雜貨婆婆買",
-  "布＝2 個棉花；襯衫＝2 塊布，拼出 s-h-i-r-t。做好後打開背包按「穿上 wear」",
-  "短褲＝2 塊布，在工作台拼出 s-h-o-r-t-s，再拿到森林給小狐狸",
-  "洋裝＝3 塊布＋2 朵野花，在工作台拼出 d-r-e-s-s，再拿給雜貨婆婆",
-  "夾克＝3 塊布＋1 個鐵礦，在工作台拼出 j-a-c-k-e-t，再拿到海邊給漁夫阿海",
-  "外套＝4 塊布＋2 個貝殼，在工作台拼出 c-o-a-t，再拿到礦坑深處給礦工老石",
-  "給自己做一件夾克或外套，打開背包按「穿上 wear」，再去找村長",
+  "布＝1 個棉花；襯衫＝1 塊布，拼出 s-h-i-r-t。做好後打開背包按「穿上 wear」",
+  "短褲＝1 塊布，在工作台拼出 s-h-o-r-t-s，再拿到森林給小狐狸",
+  "洋裝＝2 塊布＋2 朵野花，在工作台拼出 d-r-e-s-s，再拿給雜貨婆婆",
+  "夾克＝2 塊布＋1 個鐵礦，在工作台拼出 j-a-c-k-e-t，再拿到海邊給漁夫阿海",
+  "外套＝2 塊布＋2 個貝殼，在工作台拼出 c-o-a-t，再拿到礦坑深處給礦工老石",
+  "打開背包，按夾克或外套的「穿上 wear」，再去找村長（沒有的話在工作台做一件）",
   "從村子右下角的路走到海灘，船長阿帆在船旁邊，按「對話」",
   "跟船長阿帆說話，選「搭船」",
   "鎮長海莉在鎮公所前面，按「對話」",
@@ -2100,7 +2100,7 @@ function talkNpc(e) {
     if (st === 28) {
       if (worn() === "shirt") return talk("裁縫師小線", ["哇！You wear a nice shirt! 你穿襯衫好好看！", "這是謝禮：80 金。", "接下來幫村民們做衣服吧！先做一件短褲（shorts），送給森林裡的小狐狸。"], null, () => { giveReward({ coins: 80 }); Sound.sfx("up"); advanceMain(29); });
       if ((S.inv.shirt || 0) >= 1) return talk("裁縫師小線", "襯衫做好了！打開背包，按襯衫的「穿上 wear」，穿給我看看！");
-      return talk("裁縫師小線", "布＝2 個棉花，襯衫＝2 塊布。\n在工作台拼出 s-h-i-r-t，做好後穿上（wear）給我看！");
+      return talk("裁縫師小線", "布＝1 個棉花，襯衫＝1 塊布。\n在工作台拼出 s-h-i-r-t，做好後穿上（wear）給我看！");
     }
     if (npcQuiz(e, "裁縫師小線")) return;
     return talk("裁縫師小線", pick(NPC_IDLE.tailor));
@@ -2235,7 +2235,7 @@ function talkNpc(e) {
       return talk("漁夫阿海", "嗯？你在做什麼東西嗎？（貝殼項鍊：3 個貝殼＋1 朵野花，在商店的工作台做）");
     }
     if (st === 31) return (S.inv.jacket || 0) >= 1 ? giftClothes("漁夫阿海", "jacket", ["海風好冷，我正需要一件夾克！", "I wear a jacket. Now I'm warm! 現在好暖和！"], 150)
-      : talk("漁夫阿海", "哈啾！海邊的風好冷啊……（夾克＝3 塊布＋1 個鐵礦，在工作台做）");
+      : talk("漁夫阿海", "哈啾！海邊的風好冷啊……（夾克＝2 塊布＋1 個鐵礦，在工作台做）");
     if (npcQuiz(e, "漁夫阿海")) return;
     return talk("漁夫阿海", pick(NPC_IDLE.fisherman));
   }
@@ -2247,8 +2247,8 @@ function talkNpc(e) {
         { label: "等一下", alt: true }]);
       return talk("礦工老石", "礦燈＝2 個鐵礦＋1 個煤炭，在商店的工作台做。拜託你了！");
     }
-    if (st === 32) return (S.inv.coat || 0) >= 1 ? giftClothes("礦工老石", "coat", ["礦坑裡好冷，有外套真是太好了！", "I wear a coat. Thank you! 謝謝你！"], 180)
-      : talk("礦工老石", "礦坑深處好冷啊……（外套＝4 塊布＋2 個貝殼，在工作台做）");
+    if (st === 32) return (S.inv.coat || 0) >= 1 ? giftClothes("礦工老石", "coat", ["礦坑裡好冷，有外套真是太好了！", "I wear a coat. Thank you! 謝謝你！", "對了，我這裡有一件舊夾克（jacket），送你穿去冬日祭典吧！"], 180, "jacket")
+      : talk("礦工老石", "礦坑深處好冷啊……（外套＝2 塊布＋2 個貝殼，在工作台做）");
     if (npcQuiz(e, "礦工老石")) return;
     return talk("礦工老石", pick(NPC_IDLE.miner));
   }
@@ -2264,7 +2264,7 @@ function talkNpc(e) {
     if (st === 7 && S.main.found.every(Boolean)) return talk("小狐狸", ["全部找到了！謝謝你！", "這些給你：40 金和 3 個草藥。", "聽說工匠可以修好河上的橋，對岸有好多蜂蜜喔！"], null, () => { giveReward({ coins: 40, items: { herb: 3 } }); advanceMain(8); });
     if (st === 7) return talk("小狐狸", `還差 ${S.main.found.filter((f) => !f).length} 個寶物，拜託你了！`);
     if (st === 29) return (S.inv.shorts || 0) >= 1 ? giftClothes("小狐狸", "shorts", ["哇！是短褲！", "I wear shorts and run fast! 穿短褲跑得好快！"], 100)
-      : talk("小狐狸", "嗚～（小狐狸好像很想要一件短褲。短褲＝2 塊布，在工作台做）");
+      : talk("小狐狸", "嗚～（小狐狸好像很想要一件短褲。短褲＝1 塊布，在工作台做）");
     if (npcQuiz(e, "小狐狸")) return;
     return talk("小狐狸", pick(NPC_IDLE.fox));
   }
@@ -2315,9 +2315,9 @@ function gateQuiz() {
     talk("守門石像", ["答對 3 題了！你有資格進入奧丁之塔。", "（轟隆隆……塔門打開了）", "黑影大盜就在塔頂，小心！"], null, () => { Sound.sfx("up"); advanceMain(46); });
   });
 }
-function giftClothes(name, item, thanks, coins) {
+function giftClothes(name, item, thanks, coins, bonus) {
   talk(name, `這是要送我的${ITEMS[item].zh}（${ITEMS[item].en}）嗎？`, [
-    { label: `送給${name}`, fn: () => { addItem(item, -1); talk(name, [...thanks, `這是謝禮：${coins} 金。`], null, () => { giveReward({ coins }); Sound.sfx("up"); advanceMain(S.main.step + 1); }); } },
+    { label: `送給${name}`, fn: () => { addItem(item, -1); talk(name, [...thanks, `這是謝禮：${coins} 金。`], null, () => { giveReward({ coins }); if (bonus) { addItem(bonus, 1); toast(`拿到一件${ITEMS[bonus].zh}！`, "gold"); } Sound.sfx("up"); advanceMain(S.main.step + 1); }); } },
     { label: "等一下", alt: true }]);
 }
 const worn = () => (S.wear && S.inv[S.wear] > 0 ? S.wear : null);   // 穿的衣服賣掉或送掉就不算穿著
@@ -3692,6 +3692,7 @@ function objectiveHint() {
   if (raid) return !S.weapon ? "你還沒有武器！先去工匠阿木那裡買" : scene.name !== "village" ? "快回村子！" : "靠近動物按右下角「攻擊」，或直接點動物";
   const gg = gymGate();
   if (gg) return `跟著箭頭找${gg.name}，按「對話」開始對戰：答對一題他少一顆心，答錯你少一顆心`;
+  if (invCount() >= capacity()) return "背包滿了！回商店把東西放上貨架賣掉，才裝得下新東西";
   const st = Math.min(S.main.step, MAIN_HINT.length - 1);
   if (st === 10 && S.coins >= 300) return "錢夠了！去找村長，按「對話」";
   if (st === 16 && (S.inv.necklace || 0) >= 1) return "項鍊做好了！到海邊拿給漁夫阿海";
@@ -3713,7 +3714,9 @@ function objectiveHint() {
 }
 // 海風鎮只能搭船：目標在對岸時，先帶去找船長
 function objectiveTarget() {
-  const t = mainTarget(); if (!t || !t.e) return t;
+  let t = mainTarget(); if (!t || !t.e) return t;
+  // 背包滿了採不到也收成不了：先帶回商店貨架
+  if ((t.e.type === "node" || t.e.type === "plot") && invCount() >= capacity()) t = { sc: "shop", e: scenes.shop.ents.find((e) => e.id === "shelf0") };
   const far = (sc) => ["town", "windmill", "tower", "towertop", "candy", "snow"].includes(sc) || (sc === "shop" && S.flags.shopTown);
   if (far(t.sc) && !far(scene.name)) return { sc: "beach", e: scenes.beach.ents.find((x) => x.id === "captain") };
   if (!far(t.sc) && far(scene.name)) return { sc: "town", e: scenes.town.ents.find((x) => x.id === "captain_t") };
@@ -3742,8 +3745,10 @@ function mainTarget() {
     if ((S.inv[item] || 0) >= 1) return find(sc, id);
     const need = RECIPES.find((r) => r.out === item).need;
     if (has(need)) return find("shop", "bench");
-    if ((S.inv.cloth || 0) < need.cloth) return (S.inv.cotton || 0) >= 2 ? find("shop", "bench") : find("village", "plot0");
-    return null;
+    if ((S.inv.cloth || 0) < need.cloth) return (S.inv.cotton || 0) >= 1 ? find("shop", "bench") : find("village", "plot0");
+    // 布夠了但缺野花／貝殼／鐵礦：帶去採（不然箭頭會不見）
+    const lack = Object.keys(need).find((k) => k !== "cloth" && (S.inv[k] || 0) < need[k]);
+    return lack ? nearestNode(lack, { flower: "village", shell: "beach", iron: "mine" }[lack]) : null;
   };
   if (GIFTS[st]) return clothTarget(...GIFTS[st]);
   switch (st) {
