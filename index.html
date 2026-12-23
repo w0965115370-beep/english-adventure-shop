@@ -221,6 +221,16 @@ body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,san
 @media (max-width:700px){#minimap{width:140px}}
 #map-cv{width:100%;border:3px solid #2b1d14;border-radius:4px;display:block;margin-top:8px}
 .map-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+/* 熱氣球的世界地圖：兩座島、海、每個地方是自己的小地圖 */
+.world{position:relative;aspect-ratio:10/7;width:min(100%,calc((100dvh - 170px) * 10 / 7));margin:8px auto 0;background:#5fb4e0;border:3px solid #2b1d14;border-radius:6px;overflow:hidden}
+.world .isl{position:absolute;top:3%;bottom:3%;background:#8fcf6a;border:2px solid #4f8a3a;border-radius:18px}
+.world svg{position:absolute;inset:0;width:100%;height:100%}
+.wpl{position:absolute;width:19%;transform:translate(-50%,-50%);padding:3px;background:#fff8e8;border:2px solid #2b1d14;border-radius:6px;font:inherit;color:#2b1d14;line-height:1.15;cursor:pointer;box-shadow:0 3px 0 #0005}
+.wpl canvas{display:block;width:100%;border-radius:3px}
+.wpl b{display:block;font-size:clamp(10px,2.4vw,14px);margin-top:2px}.wpl small{display:block;font-size:clamp(8px,1.4vw,10px);color:#6a5a48}@media (min-width:561px){.wpl small{white-space:nowrap}}
+@media (max-width:560px){.world{aspect-ratio:10/12;width:100%}}   /* 直的手機：地圖拉高，卡片才不會疊在一起 */
+.wpl.here{background:#ffd84a;cursor:default}.wpl:not(.here):not(:disabled):hover{transform:translate(-50%,-54%)}
+.wpl:disabled{background:#c8c8c0;color:#777;box-shadow:none;cursor:default}.wpl:disabled .q{display:grid;place-items:center;aspect-ratio:5/3;font-size:20px;font-weight:bold;background:#a8a8a0;border-radius:3px;color:#eee}
 #btn-a.dim{background:#888c90;border-color:#484c50;text-shadow:2px 2px 0 #484c50;box-shadow:inset -4px -5px 0 #686c70,0 5px 0 #0007}
 
 /* ---- 提示：小視窗，從上方滑入 ---- */
@@ -337,6 +347,7 @@ table.words{background:#fff}
 <button id="menu-toggle" hidden aria-expanded="false">☰ 選單</button>
 <div id="menu-btns" hidden>
   <button data-open="map">地圖</button>
+  <button data-open="balloon" id="menu-balloon" hidden>熱氣球</button>
   <button data-open="bag">背包</button>
   <button data-open="quests">任務</button>
   <button data-open="words">單字本</button>
@@ -436,6 +447,7 @@ const MIN_PER_SEC = 1.2;            // 現實 1 秒 = 遊戲 1.2 分鐘 → 20 �
 const DAY = 1440;
 const SHOP_OPEN = 7 * 60, SHOP_CLOSE = 21 * 60;
 const QUESTION_COOLDOWN_MS = 25000;
+const SPELL_CHANCE = 0.3;   // 英文挑戰有 30% 改成拼字題
 const GATHER_QUESTION_CHANCE = 0.65;
 const PRACTICE_PER_DAY = 3;
 const MAX_SALES_PER_DAY = 60;
@@ -607,7 +619,8 @@ const ITEMS = {
   gem:      { zh: "寶石", en: "gem",  price: 35 },
   bread:    { zh: "麵包", en: "bread", price: 15 },
   candy:    { zh: "糖果", en: "candy", price: 12 },
-  snowflake: { zh: "雪花結晶", en: "snowflake", price: 14 },   // 第七章：雪花村的雪地   // 第六章：糖果村的彩色軟糖   // 第四章：海風鎮麵包店買得到
+  snowflake: { zh: "雪花結晶", en: "snowflake", price: 14 },
+  rainbow:  { zh: "彩虹碎片", en: "rainbow", price: 16 },   // 第八章：天空之城南邊的小雲朵   // 第七章：雪花村的雪地   // 第六章：糖果村的彩色軟糖   // 第四章：海風鎮麵包店買得到
   lamp:     { zh: "礦燈",     en: "lamp",  price: 60,  crafted: true },
   ring:     { zh: "寶石戒指", en: "ring",  price: 95,  crafted: true },
   crown:    { zh: "寶石皇冠", en: "crown", price: 230, crafted: true },
@@ -691,6 +704,7 @@ const NODE_KINDS = {
   gem:      { item: "gem",      min: 1, max: 1, cd: 1440, verb: "挖寶石", noTool: true },
   candy:    { item: "candy",    min: 1, max: 2, cd: 300,  verb: "採糖果" },
   flake:    { item: "snowflake", min: 1, max: 2, cd: 300, verb: "撿雪花" },
+  rainbow:  { item: "rainbow",  min: 1, max: 2, cd: 300,  verb: "撿彩虹" },
   chest:    { cd: 1440, verb: "打開" },
 };
 const UPGRADES = {
@@ -801,7 +815,16 @@ const MAIN = [
   "幫村民想起自己的工作：答對 3 題職業英文",
   "打倒冰霜巨人！",
   "回去告訴雪球爺爺好消息",
-  "主線完成！在海風鎮開店，也常去糖果村、雪花村玩",
+  // ---- 第八章：天空之城（只能坐熱氣球去） ----
+  "第八章：雪球爺爺收到一封從天上飄下來的信，去找他",
+  "坐熱氣球（選單 → 熱氣球）飛到天空之城",
+  "找天空之城的「雲朵公主」打招呼",
+  "在南邊的小雲朵上撿 5 片彩虹碎片（rainbow）",
+  "把彩虹碎片交給天氣博士阿晴，修好天氣機器",
+  "幫天氣機器設定天氣：拼對 3 個天氣英文",
+  "打倒雷雲怪！",
+  "回去告訴雲朵公主好消息",
+  "主線完成！在海風鎮開店，坐熱氣球到處玩",
 ];
 const SEED_SHOP = "綠芽種子店";
 // 交通工具：在戶外騎乘，移動更快
@@ -836,6 +859,7 @@ const CRITTERS = {
   breezy: { en: "Breezy", zh: "小風靈", area: "windmill", say: "Breezy rides on the wind. It is very fast.", sayZh: "小風靈乘著風，跑得非常快。" },
   jelly:  { en: "Jelly",  zh: "果凍寶", area: "candy",   say: "Jelly is soft and jumpy. It smells like strawberry.", sayZh: "果凍寶軟軟的、很會跳，聞起來像草莓。" },
   frosty: { en: "Frosty", zh: "雪球兔", area: "snow",    say: "Frosty is white like snow. It likes cold days.", sayZh: "雪球兔白白的像雪，牠喜歡冷冷的天氣。" },
+  puffy:  { en: "Puffy",  zh: "雲朵咪", area: "sky",     say: "Puffy is a little cloud cat. It sleeps on rainbows.", sayZh: "雲朵咪是一隻小雲貓，牠睡在彩虹上。" },
   gargy:  { en: "Gargy",  zh: "石像蝠", area: "tower",   say: "Gargy lives near the old tower. It has yellow eyes.", sayZh: "石像蝠住在古塔附近，牠有黃色的眼睛。" },
   // 稀有：只有打贏隱藏關卡的守護者才拿得到（area hidden 不會在野外出現）
   leafy:  { en: "Leafy",  zh: "小樹精", area: "hidden", say: "Leafy is a little tree. It can talk to birds.", sayZh: "小樹精是一棵小樹，牠會跟小鳥說話。" },
@@ -952,7 +976,15 @@ const MAIN_HINT = [
   "跟阿暖說話，看英文選中文，答對 3 題",
   "靠近冰霜巨人按「攻擊」。紫色護盾要答對英文題才能打破",
   "雪球爺爺在村子左邊的房子前面",
-  "打開右上角「任務」做每日任務，多賣東西讓商店越來越厲害！",
+  "雪球爺爺在雪花村左邊的房子前面，按「對話」",
+  "打開右上角「選單」→「熱氣球」，選「天空之城」",
+  "雲朵公主在左邊的粉紅色城堡前面，按「對話」",
+  "彩虹碎片在南邊（下面）的小雲朵上，走彩虹橋過去，站旁邊按「撿彩虹」",
+  "屋頂寫著 SKY 的房子是天氣研究所，阿晴站在門口",
+  "跟阿晴說話，看中文把英文字母排好，拼對 3 個",
+  "靠近雷雲怪按「攻擊」。紫色護盾要答對英文題才能打破",
+  "雲朵公主在左邊的粉紅色城堡前面",
+  "打開右上角「任務」做每日任務；想練拼字，就去奧丁之塔找守門石像爬拼字塔！",
 ];
 
 /* ---------------- 像素圖繪製 ---------------- */
@@ -1052,6 +1084,7 @@ function makeIcons() {
   ICONS.v_bike = mk(16, 16, (g) => { for (const x of [4, 12]) { circle(g, x, 11, 3, "#2b1d14"); circle(g, x, 11, 2, "#c8c8d0"); P(g, x, 11, "#2b1d14"); } P(g, 4, 7, "#3a7ad0", 8, 2); P(g, 7, 7, "#3a7ad0", 2, 4); P(g, 11, 3, "#2b1d14", 2, 5); P(g, 10, 3, "#8a8a9a", 4, 1); P(g, 3, 5, "#2b1d14", 3, 1); });
   ICONS.candy = mk(16, 16, (g) => { P(g, 1, 6, "#ff9ac8", 3, 4); P(g, 0, 5, "#ff9ac8", 2, 6); P(g, 12, 6, "#ff9ac8", 3, 4); P(g, 14, 5, "#ff9ac8", 2, 6); circle(g, 8, 8, 5, "#2b1d14"); circle(g, 8, 8, 4, "#ff6b9a"); P(g, 6, 5, "#ffffff", 2, 2); P(g, 9, 9, "#ffe066", 2, 1); });
   ICONS.snowflake = mk(16, 16, (g) => { for (let k = 2; k < 14; k++) { P(g, 7, k, "#4a9ad8", 2, 1); P(g, k, 7, "#4a9ad8", 1, 2); P(g, k, k, "#6bb8e8"); P(g, 15 - k, k, "#6bb8e8"); } for (const [x, y] of [[5, 2], [9, 2], [5, 13], [9, 13], [2, 5], [2, 9], [13, 5], [13, 9]]) P(g, x, y, "#6bb8e8", 2, 1); P(g, 6, 6, "#ffffff", 4, 4); });
+  ICONS.rainbow = mk(16, 16, (g) => { ["#e04a4a", "#f0a030", "#f2d84a", "#58b368", "#4a8ad8", "#8a5ad0"].forEach((c, i) => { g.strokeStyle = c; g.lineWidth = 1.2; g.beginPath(); g.arc(8, 13, 7 - i, Math.PI, 0); g.stroke(); }); P(g, 0, 12, "#ffffff", 4, 3); P(g, 12, 12, "#ffffff", 4, 3); });
   ICONS.bread = mk(16, 16, (g) => { P(g, 2, 6, "#b06a28", 12, 7); P(g, 3, 5, "#c88a40", 10, 2); P(g, 2, 7, "#e0a858", 12, 4); P(g, 4, 6, "#f0c880", 2, 1); for (const x of [5, 8, 11]) P(g, x, 7, "#a05a20", 1, 3); P(g, 2, 12, "#8a4a18", 12, 1); });
   ICONS.v_cloud = mk(16, 16, (g) => { for (const [x, y, r] of [[4, 10, 3], [12, 10, 3], [6, 7, 4], [10, 7, 4], [8, 10, 3]]) circle(g, x, y, r + 1, "#a8c8e8"); for (const [x, y, r] of [[4, 10, 3], [12, 10, 3], [6, 7, 4], [10, 7, 4], [8, 10, 3]]) circle(g, x, y, r, "#ffffff"); P(g, 2, 12, "#dce8f4", 12, 1); });
   ICONS.v_broom = mk(16, 16, (g) => { for (let i = 0; i < 10; i++) P(g, 1 + i, 11 - i, "#8a5a30", 2, 1); P(g, 9, 5, "#d04a4a", 2, 2); for (let i = 0; i < 5; i++) P(g, 10 + i, 2 + i, "#e8c050", 2, 3); P(g, 13, 1, "#f0d890", 2, 2); });
@@ -1099,6 +1132,7 @@ function critterImg(kind, flip = false) {
     zappy: (g) => { for (const [x, y, r] of [[5, 7, 3], [11, 7, 3], [8, 5, 4]]) circle(g, x, y, r + 1, O); for (const [x, y, r] of [[5, 7, 3], [11, 7, 3], [8, 5, 4]]) circle(g, x, y, r, "#d8dce8"); P(g, 6, 6, O); P(g, 10, 6, O); P(g, 8, 11, "#ffe84a", 2, 2); P(g, 7, 12, "#ffe84a", 2, 2); P(g, 8, 14, "#ffe84a", 1, 2); },
     jelly: (g) => { circle(g, 8, 10, 6, O); circle(g, 8, 10, 5, "#ff7aa8"); g.clearRect(0, 15, 16, 1); P(g, 2, 14, O, 13, 1); P(g, 3, 13, "#ff7aa8", 11, 1); P(g, 5, 7, "#ffd0e0", 3, 2); P(g, 6, 10, O); P(g, 10, 10, O); P(g, 7, 12, "#c0406a", 3, 1); },
     frosty: (g) => { P(g, 4, 1, O, 3, 7); P(g, 9, 1, O, 3, 7); P(g, 5, 2, "#ffffff", 1, 5); P(g, 10, 2, "#ffffff", 1, 5); circle(g, 8, 10, 6, O); circle(g, 8, 10, 5, "#ffffff"); P(g, 3, 13, "#dce8f4", 11, 2); P(g, 6, 9, O); P(g, 10, 9, O); P(g, 8, 11, "#ff8aa8"); P(g, 4, 11, "#ffc8d8"); P(g, 12, 11, "#ffc8d8"); },
+    puffy: (g) => { for (const [x, y, r] of [[5, 11, 3], [11, 11, 3], [8, 9, 4]]) circle(g, x, y, r + 1, O); for (const [x, y, r] of [[5, 11, 3], [11, 11, 3], [8, 9, 4]]) circle(g, x, y, r, "#ffffff"); P(g, 4, 3, O, 3, 4); P(g, 10, 3, O, 3, 4); P(g, 5, 4, "#ffd0e0", 1, 2); P(g, 11, 4, "#ffd0e0", 1, 2); P(g, 6, 9, O); P(g, 10, 9, O); P(g, 8, 11, "#ff8aa8"); P(g, 3, 14, "#c8d8f0", 10, 1); },
     gargy: (g) => { circle(g, 8, 10, 4, O); circle(g, 8, 10, 3, "#6a5a8a"); P(g, 1, 7, O, 4, 5); P(g, 2, 8, "#8a7aaa", 3, 3); P(g, 11, 7, O, 4, 5); P(g, 11, 8, "#8a7aaa", 3, 3); P(g, 6, 4, O, 1, 3); P(g, 10, 4, O, 1, 3); P(g, 7, 9, "#ffd84a"); P(g, 9, 9, "#ffd84a"); },
   }[kind];
   const base = critterCache[kind] || (critterCache[kind] = mk(16, 16, draw));
@@ -1114,7 +1148,7 @@ function icon(name) { if (!iconURL[name]) iconURL[name] = ICONS[name].toDataURL(
 // 地圖格
 const TILE = { GRASS: 0, GRASS2: 1, PATH: 2, WATER: 3, TREE: 4, FENCE: 5, FLOOR: 6, WALL: 7, BRIDGE: 8, BROKEN: 9, DARK: 10, WALLTOP: 11, SAND: 12, PALMWALL: 13,
   CAVE: 14, CAVEWALL: 15, RAIL: 16, RAILBROKEN: 17, ROCK: 18, H_TREE: 19, H_CAVE: 20, H_PALM: 21,
-  CANDY: 22, CANDY2: 23, BISCUIT: 24, LOLLI: 25, CHOCO: 26, CANE: 27, SNOW: 28, SNOW2: 29, ICE: 30, PINE: 31 };   // 28～31：第七章雪花村   // 22～27：第六章糖果村   // H_*：隱藏關卡入口，長得像旁邊的牆但走得進去
+  CANDY: 22, CANDY2: 23, BISCUIT: 24, LOLLI: 25, CHOCO: 26, CANE: 27, SNOW: 28, SNOW2: 29, ICE: 30, PINE: 31, SKY: 32, CLOUD: 33, CLOUD2: 34, RAINBOW: 35 };   // 32～35：第八章天空之城   // 28～31：第七章雪花村   // 22～27：第六章糖果村   // H_*：隱藏關卡入口，長得像旁邊的牆但走得進去
 const HIDE_TILE = { TREE: TILE.H_TREE, CAVEWALL: TILE.H_CAVE, PALMWALL: TILE.H_PALM };
 // 隱藏關卡：主線到 unlock 步，sc 地圖的 (x,y) 那格牆會變成走得進去的入口（不出現在目標、箭頭、地圖標籤）。
 // 裡面的守護者用黑影大盜的打法（護盾要答對英文題才破）；打贏得到稀有小精靈＋隱藏徽章（S.secrets）
@@ -1148,7 +1182,7 @@ function buildSecret(sp) {
   sc.spawn = { tx: 7, ty: 8.4 };
   rebuildSolid(sc); return sc;
 }
-const SOLID_TILES = new Set([TILE.ICE, TILE.PINE, TILE.LOLLI, TILE.CHOCO, TILE.CANE, TILE.WATER, TILE.TREE, TILE.FENCE, TILE.WALL, TILE.BROKEN, TILE.WALLTOP, TILE.PALMWALL, TILE.CAVEWALL, TILE.RAILBROKEN, TILE.ROCK]);
+const SOLID_TILES = new Set([TILE.SKY, TILE.ICE, TILE.PINE, TILE.LOLLI, TILE.CHOCO, TILE.CANE, TILE.WATER, TILE.TREE, TILE.FENCE, TILE.WALL, TILE.BROKEN, TILE.WALLTOP, TILE.PALMWALL, TILE.CAVEWALL, TILE.RAILBROKEN, TILE.ROCK]);
 const tileImgs = {};
 function grassTile(base, dark, light, seed, flowers) {
   const r = seeded(seed);
@@ -1208,6 +1242,12 @@ function makeTiles() {
   tileImgs[TILE.ICE] = [0, 1].map((f) => mk(16, 16, (g) => { P(g, 0, 0, "#b8def2", 16, 16); for (let y = 2; y < 16; y += 5) P(g, (f * 5 + y * 3) % 12, y, "#e8f8ff", 4, 1); P(g, 3 + f * 6, 9, "#94c4e0", 3, 1); }));
   tileImgs[TILE.PINE] = [0, 1].map((i) => mk(16, 16, (g) => { g.drawImage(tileImgs[TILE.SNOW][i], 0, 0); P(g, 7, 12, "#6b4226", 2, 4);
     for (const [y, w] of [[1, 2], [4, 6], [7, 10], [10, 14]]) { P(g, 8 - w / 2, y, "#2b1d14", w, 3); P(g, 9 - w / 2, y, i ? "#2f6b44" : "#3a7a50", w - 2, 2); P(g, 9 - w / 2, y, "#ffffff", w - 2, 1); } }));
+  // 天空之城：天空（走不過去）、雲地、彩虹橋
+  const cloud = (seed, n) => { const r = seeded(seed); return mk(16, 16, (g) => { P(g, 0, 0, "#f6f4ff", 16, 16); for (let k = 0; k < 8; k++) P(g, Math.floor(r() * 16), Math.floor(r() * 16), r() < 0.5 ? "#e6e4f8" : "#ffffff"); for (let k = 0; k < n; k++) { const x = Math.floor(r() * 12), y = Math.floor(r() * 12); P(g, x, y + 2, "#e0def4", 4, 2); P(g, x + 1, y + 1, "#ffffff", 2, 1); } }); };
+  tileImgs[TILE.CLOUD] = [0, 1, 2].map((i) => cloud(500 + i, 1));
+  tileImgs[TILE.CLOUD2] = [0, 1].map((i) => cloud(510 + i, 4));
+  tileImgs[TILE.SKY] = [0, 1, 2].map((i) => mk(16, 16, (g) => { P(g, 0, 0, "#8ccaf0", 16, 16); if (i === 1) { P(g, 3, 6, "#b8e0f8", 7, 2); P(g, 5, 5, "#d8f0ff", 3, 1); } }));
+  tileImgs[TILE.RAINBOW] = [mk(16, 16, (g) => { P(g, 0, 0, "#f6f4ff", 16, 16); ["#e04a4a", "#f0a030", "#f2d84a", "#58b368", "#4a8ad8", "#8a5ad0"].forEach((c, i) => P(g, 0, 2 + i * 2, c, 16, 2)); })];
   tileImgs[TILE.BROKEN] = [0, 1].map((i) => mk(16, 16, (g) => { g.drawImage(tileImgs[TILE.WATER][0], 0, 0); P(g, i ? 1 : 6, 3, "#8a6a40", 5, 3); P(g, i ? 8 : 2, 10, "#7a5a36", 6, 2); }));
 }
 
@@ -1437,6 +1477,30 @@ function buildSnow() {
   rebuildSolid(sc); return sc;
 }
 // 第五章：海風鎮西邊的風車村，北邊的路通往奧丁之塔
+// 第八章：雲上的天空之城（沒有路，只能坐熱氣球來）：北邊大雲朵是城鎮，彩虹橋通到南邊兩朵小雲（彩虹碎片）
+function buildSky() {
+  const sc = makeScene("sky", 40, 24, TILE.SKY);
+  rect(sc, 2, 2, 37, 13, TILE.CLOUD);
+  for (const [x, y] of [[2, 2], [3, 2], [2, 3], [37, 2], [36, 2], [37, 3], [2, 13], [37, 13]]) setTile(sc, x, y, TILE.SKY);
+  ellipse(sc, 9, 19, 7, 3, TILE.CLOUD); ellipse(sc, 31, 19, 7, 3, TILE.CLOUD);
+  const r = seeded(81);
+  for (let i = 0; i < sc.tiles.length; i++) if (sc.tiles[i] === TILE.CLOUD && r() < 0.12) sc.tiles[i] = TILE.CLOUD2;
+  rect(sc, 3, 11, 36, 12, TILE.RAINBOW); rect(sc, 20, 13, 21, 18, TILE.RAINBOW); rect(sc, 9, 19, 31, 19, TILE.RAINBOW);
+  const bld = (id, tx, w, doorX, roof, roofDark, wall, wallDark, sign) => { addEnt(sc, { id, type: "building", tx, ty: 3, w, h: 5, solid: true, door: { x: doorX, y: 7 }, closed: true, roof, roofDark, wall, wallDark, icing: true, sign }); rect(sc, doorX, 8, doorX, 10, TILE.RAINBOW); };
+  bld("k_castle", 4, 8, 8, "#e88ab8", "#c0608a", "#ffffff", "#dcd8f0");
+  bld("k_house", 15, 5, 17, "#8ad0f0", "#5aa8d0", "#fffaf0", "#e0d8c8");
+  bld("k_lab", 24, 8, 28, "#f2c230", "#c89a20", "#ffffff", "#d8dce8", "SKY");
+  bld("k_shop", 33, 4, 34, "#8fe08a", "#58b368", "#fffaf0", "#e0d8c8");
+  const npc = (id, name, tx, ty, look) => addEnt(sc, { id, type: "npc", name, tx, ty, solid: true, dir: "down", look });
+  npc("k_princess", "雲朵公主", 11, 9, { hair: "#f2d84a", shirt: "#ff9ac8", pants: "#c0608a", style: "girl", ribbon: "#ffffff" });
+  npc("k_qing", "天氣博士阿晴", 30, 9, { hair: "#3a3a4a", shirt: "#4a8ad8", pants: "#3a4a6a" });
+  const node = (kind, x, y) => addEnt(sc, { id: `k_${kind}_${x}_${y}`, type: "node", kind, tx: x, ty: y, solid: false, clearTo: TILE.CLOUD });
+  for (const [x, y] of [[4, 18], [7, 20], [11, 17], [14, 20], [6, 21], [27, 18], [30, 20], [34, 17], [36, 20], [32, 21]]) node("rainbow", x, y);
+  walker(sc, "w_sora", "小天", 16, 12, { hair: "#5a3a20", shirt: "#8ccaf0" }, ["Hi! 歡迎來到天空之城！", "Is it sunny today? 今天是晴天嗎？", "往下看好高喔，不要怕！"]);
+  walker(sc, "w_niji", "彩彩", 27, 12, { hair: "#c0608a", shirt: "#f2d84a", style: "girl", ribbon: "#8a5ad0" }, ["Hello! 我叫彩彩。", "Rainbow 就是彩虹！", "打雷（thunder）的時候好可怕……"]);
+  sc.spawn = { tx: 20.5, ty: 12.6 };
+  rebuildSolid(sc); return sc;
+}
 function buildWindmill() {
   const sc = makeScene("windmill", 40, 24, TILE.GRASS);
   const r = seeded(23);
@@ -1564,7 +1628,7 @@ function summaryText() {
   const n = S.log.length, ok = S.log.filter((l) => l.ok).length;
   const weak = VOCAB.filter((w) => wordStat(w.key).w > 0).sort((a, b) => wordStat(b.key).w - wordStat(a.key).w).slice(0, 6).map((w) => w.en);
   const wk = S.exam && S.exam.week, dexN = Object.keys(S.dex || {}).length, bN = (S.badges || []).length;
-  return `第 ${gameDay() + 1} 天・${S.coins} 金・作答 ${n} 題・正確率 ${n ? Math.round((ok / n) * 100) : 0}%・答錯較多：${weak.join(", ") || "無"}${wk ? `・星期小考 ${wk.score}/${wk.total}（第 ${wk.tries || 1} 次）${wk.wrong.length ? `（錯：${wk.wrong.join(", ")}）` : ""}` : ""}${dexN || bN ? `・圖鑑 ${dexN}/${Object.keys(CRITTERS).length}・徽章 ${bN}/${GYMS.length}` : ""}${(S.secrets || []).length ? `・隱藏關卡 ${S.secrets.length}/${SECRETS.length}` : ""}`;
+  return `第 ${gameDay() + 1} 天・${S.coins} 金・作答 ${n} 題・正確率 ${n ? Math.round((ok / n) * 100) : 0}%・答錯較多：${weak.join(", ") || "無"}${wk ? `・星期小考 ${wk.score}/${wk.total}（第 ${wk.tries || 1} 次）${wk.wrong.length ? `（錯：${wk.wrong.join(", ")}）` : ""}` : ""}${dexN || bN ? `・圖鑑 ${dexN}/${Object.keys(CRITTERS).length}・徽章 ${bN}/${GYMS.length}` : ""}${(S.secrets || []).length ? `・隱藏關卡 ${S.secrets.length}/${SECRETS.length}` : ""}${S.tower ? `・拼字塔 本週 ${S.tower.wk === weekId() ? S.tower.best : 0} 層（最高 ${S.tower.top} 層）` : ""}`;
 }
 async function cloudSave(beacon = false) {
   if (!cloudOn() || !S) return false;
@@ -1846,6 +1910,10 @@ function askQuestion(context, opts, cb) {
   if (!q) return cb("none");
   lastQuestionAt = Date.now();
   const tag = `${CTX_LABEL[context] || "英文挑戰"}${opts && opts.label ? `・${opts.label}` : ""}`;
+  // 拼字題：只考答對過的單一英文字（3–8 個字母），看中文排字母；第二次才拼對算過關，但記成答錯，之後會再複習
+  if (/^[A-Za-z]{3,8}$/.test(word.en) && wordStat(word.key).c > 0 && rand() < SPELL_CHANCE) {
+    return spellChallenge(word.en, null, (res) => { recordAnswer({ word, type: "spell" }, res === "correct", context); cb(res === "wrong" ? "wrong" : "correct"); }, { zh: word.zh, tag });
+  }
   const streak = S.streak >= 2 ? ` <span class="q-tag" style="background:#ff9a6a">連續答對 ${S.streak} 題</span>` : "";
   const html = `<span class="q-tag">${esc(tag)}</span>${streak}<div class="q-prompt">${esc(q.prompt)}</div>
     <div class="q-sub">${TYPE_HINT[q.type]} ${q.type === "en2zh" ? `<button class="speak" data-act="say">聽發音</button>` : ""}</div>
@@ -1979,7 +2047,7 @@ const NPC_IDLE = {
   miner: ["Iron 是鐵，Coal 是煤炭，Gem 是寶石！", "礦坑裡要小心腳下喔。", "寶石做成皇冠（crown），可以賣好多錢！"],
 };
 function interact(e) {
-  if (!e || action) return;
+  if (!e || action || (balloon && balloon.phase !== "away")) return;
   Sound.init();
   switch (e.type) {
     case "npc": return talkNpc(e);
@@ -2141,8 +2209,30 @@ function talkNpc(e) {
     if (st === 61) return talk("雪球爺爺", "村民醒來了，可是忘記自己的工作是什麼……阿暖在幫他們想，你去幫忙吧！");
     if (st === 62) return talk("雪球爺爺", "冰霜巨人又來了！快去把他趕走！");
     if (st === 63) return talk("雪球爺爺", ["你打敗了冰霜巨人！Thank you! 謝謝你！", "暖暖爐又熱起來了，消防員、醫生、農夫……大家都回去工作了！", "這是全村送你的謝禮：700 金！冬天也要常來玩喔！"], null, () => { if (S.main.step !== 63) return; giveReward({ coins: 700 }); Sound.sfx("up"); toast("第七章完成！你是雪花村的英雄！", "gold"); advanceMain(64); });
+    if (st === 64) return talk("雪球爺爺", ["咦？天上飄下來一封信……是寫給你的！", "「我是天空之城（Sky City）的雲朵公主。我們的天氣機器壞了，雲上一直打雷下雨……」", "「聽說你有熱氣球，可以飛上來幫我們嗎？」", "天空之城在雲的上面，走路到不了。打開「選單 → 熱氣球」飛上去吧！"], null, () => { if (S.main.step === 64) advanceMain(65); });
+    if (st === 65) return talk("雪球爺爺", "打開右上角「選單 → 熱氣球」，就能飛到天空之城喔！");
     if (npcQuiz(e, "雪球爺爺")) return;
     return talk("雪球爺爺", pick(["Snow is white. 雪是白色的。", "冬天（winter）要多喝熱湯喔！", "Do you like snowmen? 你喜歡雪人嗎？"]));
+  }
+  if (e.id === "k_princess") {
+    if (st <= 66) return talk("雲朵公主", ["哇！你真的坐熱氣球飛上來了！Welcome to Sky City! 歡迎來到天空之城！", "我是雲朵公主。", "雷雲怪（Thunder Cloud）把天氣機器的彩虹碎片（rainbow）打散了，現在天氣亂七八糟！", "彩虹碎片掉在南邊（下面）的小雲朵上，可以幫我撿 5 片嗎？"], null, () => { if (S.main.step <= 66) advanceMain(67); });
+    if (st === 67) return talk("雲朵公主", "彩虹碎片在南邊的小雲朵上，走彩虹橋就到了！");
+    if (st === 68) return talk("雲朵公主", "撿到了？快拿去屋頂寫著 SKY 的天氣研究所，交給天氣博士阿晴！");
+    if (st === 69) return talk("雲朵公主", "阿晴在幫天氣機器設定天氣，你去幫忙吧！");
+    if (st === 70) return talk("雲朵公主", "雷雲怪又來了！快去打倒它！");
+    if (st === 71) return talk("雲朵公主", ["你打敗了雷雲怪！Thank you! 謝謝你！", "天氣機器修好了，今天是晴天（sunny）！", "這是天空之城送你的謝禮：800 金！想來玩，隨時坐熱氣球上來喔！"], null, () => { if (S.main.step !== 71) return; giveReward({ coins: 800 }); Sound.sfx("up"); toast("第八章完成！你是天空之城的英雄！", "gold"); advanceMain(72); });
+    if (npcQuiz(e, "雲朵公主")) return;
+    return talk("雲朵公主", pick(["Look! A rainbow! 看！彩虹！", "雲上的風好舒服，今天很 windy！", "How's the weather? 今天天氣怎麼樣？"]));
+  }
+  if (e.id === "k_qing") {
+    if (st < 68) return talk("天氣博士阿晴", ["我是天氣博士阿晴！這台是天氣機器。", st < 67 ? "彩虹碎片被雷雲怪打散了……唉。" : "你在幫忙撿彩虹碎片嗎？撿到 5 片就拿來給我！"]);
+    if (st === 68) return (S.inv.rainbow || 0) >= 5
+      ? talk("天氣博士阿晴", ["哇！是彩虹碎片（rainbow）！", "有了這些，天氣機器就能修好了！"], [{ label: "交出 5 片彩虹碎片", fn: () => { addItem("rainbow", -5); Sound.sfx("up"); advanceMain(69); talk("天氣博士阿晴", ["（嗡——天氣機器亮起來了！）", "現在要設定天氣：我說中文，你把天氣的英文字母排好！", "拼對 3 個就好！"]); } }, { label: "等一下", alt: true }])
+      : talk("天氣博士阿晴", `彩虹碎片還不夠喔，要 5 片。你現在有 ${S.inv.rainbow || 0} 片。`);
+    if (st === 69) return talk("天氣博士阿晴", "幫天氣機器設定天氣！拼對 3 個天氣英文就好。", [{ label: "開始！", fn: weatherQuiz }, { label: "等一下", alt: true }]);
+    if (st === 70) return talk("天氣博士阿晴", S.weapon ? "雷雲怪在彩虹路上！快打倒它！" : "你沒有武器嗎？先坐熱氣球回海風鎮，找鐵匠阿鋼買一把！");
+    if (npcQuiz(e, "天氣博士阿晴")) return;
+    return talk("天氣博士阿晴", pick(["Sunny, rainy, cloudy... 天氣機器什麼天氣都做得出來！", "我下一個發明是會下糖果的雲！", "今天的天氣預報：晴天！"]));
   }
   if (e.id === "s_nuan") {
     if (st < 60) return talk("發明家阿暖", ["我是發明家阿暖！這台暖暖爐是我做的。", st < 59 ? "被冰霜巨人弄壞了……唉。" : "你在幫忙撿雪花結晶嗎？撿到 5 片就拿來給我！"]);
@@ -2213,7 +2303,8 @@ function talkNpc(e) {
   }
   if (e.id === "statue") {
     if (st < 45) return talk("守門石像", "……（石像一動也不動）");
-    if (st > 45) return talk("守門石像", "勇者，塔門已經為你打開了。");
+    if (st === 46) return talk("守門石像", "勇者，塔門已經為你打開了。");
+    if (st > 46) { const t = towerState(); return talk("守門石像", ["勇者，歡迎回到奧丁之塔。", "這座塔也是一座拼字塔（Spelling Tower）：每一層拼對 3 個英文字，就能往上爬一層，越上面的字越長。", `拼錯就掉回第 1 層！每個星期一重新開始。（這週最高：第 ${t.best} 層，下一層：第 ${t.floor} 層）`], [{ label: "挑戰拼字塔！", fn: spellTower }, { label: "等一下", alt: true }]); }
     return talk("守門石像", ["我是奧丁之塔的守門石像。", `想進塔，就要答對我的 3 個英文問題！（已經答對 ${S.main.gate || 0} / 3 題）`], [{ label: "開始挑戰！", fn: gateQuiz }, { label: "等一下", alt: true }]);
   }
   if (e.id === "keeper") {
@@ -2306,6 +2397,55 @@ const jobQuiz = () => wordQuiz(JOBS, "job", "發明家阿暖", "想起工作", 3
   advanceMain(62); Sound.sfx("alarm");
   talk("發明家阿暖", ["太好了！大家都想起自己的工作了！", "咚！咚！咚！……地板在搖？", "不好了！冰霜巨人回來了！快去打倒他！"]);
 });
+// 第八章：幫天氣機器設定天氣，天氣英文拼字（固定題庫），拼對 3 個
+const WEATHER = [["sunny", "晴朗的"], ["rainy", "下雨的"], ["cloudy", "多雲的"], ["windy", "颳風的"], ["snowy", "下雪的"], ["hot", "熱的"], ["cold", "冷的"], ["warm", "溫暖的"], ["cool", "涼爽的"]];
+let lastWeather = "";
+function weatherQuiz() {
+  const [en, zh] = pick(WEATHER.filter((w) => w[0] !== lastWeather)); lastWeather = en;
+  spellChallenge(en, null, (r) => {
+    if (r === "wrong") return talk("天氣博士阿晴", `沒關係，再試一次！（已經拼對 ${S.main.sky || 0} / 3 個）`, [{ label: "再試一次", fn: weatherQuiz }, { label: "等一下", alt: true }]);
+    S.main.sky = (S.main.sky || 0) + 1; markDirty();
+    if (S.main.sky < 3) return weatherQuiz();
+    advanceMain(70); Sound.sfx("alarm");
+    talk("天氣博士阿晴", ["拼對 3 個了！天氣機器設定好了！", "轟隆隆……咦？天空怎麼突然變暗了？", "不好了！雷雲怪回來了！快去打倒它！"]);
+  }, { zh, tag: `設定天氣 ${(S.main.sky || 0) + 1} / 3` });
+}
+/* ---- 拼字塔：奧丁之塔的守門石像（第五章打完後）。一層拼對 3 個字往上爬，拼錯掉回第 1 層；每週一重置，最高樓層寫進學習摘要 ---- */
+const TOWER_WORDS = 3;
+const weekId = () => Math.floor((Date.now() + 3 * 86400000 + 8 * 3600000) / 604800000);   // 台灣時間每週一 0 點換週（1970/1/1 是星期四）
+function towerState() {
+  if (!S.tower || S.tower.wk !== weekId()) S.tower = { wk: weekId(), floor: 1, best: 0, top: (S.tower && S.tower.top) || 0 };
+  return S.tower;
+}
+function towerWord(floor, used) {
+  const re = new RegExp(`^[A-Za-z]{3,${Math.min(10, 3 + floor)}}$`), ok = (w) => re.test(w.en) && !used.includes(w.key);   // 越高層字越長
+  for (let k = 0; k < 20; k++) { const w = pickWord(); if (w && ok(w)) return w; }   // 照平常的出題權重：常錯的字比較常出
+  const list = VOCAB.filter(ok); return list.length ? pick(list) : null;
+}
+function spellTower() {
+  const t = towerState(), used = [];
+  let n = 0;
+  const next = () => {
+    const w = towerWord(t.floor, used);
+    if (!w) return toast("單字表裡沒有可以拼的字，請老師檢查單字表", "bad");
+    used.push(w.key);
+    spellChallenge(w.en, null, (r) => {
+      recordAnswer({ word: w, type: "spell" }, r === "correct", "tower");
+      if (r === "wrong") {
+        const f = t.floor; t.floor = 1; markDirty(); writeSave();
+        return talk("守門石像", [`拼錯了！從第 ${f} 層掉回第 1 層……`, `這週最高爬到第 ${t.best} 層。再挑戰一次吧！`], [{ label: "再爬一次", fn: spellTower }, { label: "休息一下", alt: true }]);
+      }
+      if (++n < TOWER_WORDS) return next();
+      const f = t.floor++;
+      let gift = "";
+      if (f > t.best) { t.best = f; const c = Math.min(100, f * 10); giveReward({ coins: c }); gift = `這週新紀錄！獎勵 ${c} 金`; }
+      if (f > t.top) t.top = f;
+      markDirty(); writeSave(); Sound.sfx("up");
+      talk("守門石像", [`第 ${f} 層通過！${gift}`, `要繼續爬第 ${t.floor} 層嗎？`], [{ label: "繼續爬", fn: spellTower }, { label: `休息一下（下次從第 ${t.floor} 層開始）`, alt: true }]);
+    }, { zh: w.zh, tag: `拼字塔 第 ${t.floor} 層・${n + 1}/${TOWER_WORDS}` });
+  };
+  next();
+}
 function gateQuiz() {
   askQuestion("gate", { force: true, label: `${(S.main.gate || 0) + 1}/3` }, (r) => {
     if (r === "none") return toast("現在沒有題目可以出，請老師檢查單字表", "bad");
@@ -2403,12 +2543,13 @@ function openBench() {
 /* ---- 拼字工作台：點字母排成正確的英文單字 ----
    第一次就拼對 → "correct"；拼錯可以再試一次（會提示第一個字母）；兩次都錯 → 顯示答案，回傳 "wrong"。
    不論對錯都會做出商品（材料不會白費），拼對有機會多做一個。 */
-function spellChallenge(word, itemKey, cb) {
+// itemKey 是工作台的商品；一般英文挑戰沒有商品，傳 null 和 info {zh, tag}
+function spellChallenge(word, itemKey, cb, info) {
   const letters = word.split("");
   let tiles = shuffle(letters.map((ch, i) => ({ ch, i })));
   for (let k = 0; k < 5 && tiles.map((t) => t.ch).join("") === word && word.length > 1; k++) tiles = shuffle(tiles);
   let picked = [], tries = 0, locked = false, fb = "";
-  const it = ITEMS[itemKey];
+  const it = itemKey ? ITEMS[itemKey] : info;
   const render = () => {
     const slots = letters.map((_, k) => {
       const t = picked[k] !== undefined ? tiles[picked[k]] : null;
@@ -2417,7 +2558,7 @@ function spellChallenge(word, itemKey, cb) {
     const btns = tiles.map((t, k) => `<button class="spell-tile" data-act="t${k}" ${picked.includes(k) || locked ? "disabled" : ""}>${esc(t.ch)}</button>`).join("");
     const h = { say: () => speak(word, true), back: () => { if (!locked && picked.length) { picked.pop(); render(); } }, clear: () => { if (!locked) { picked = []; render(); } } };
     tiles.forEach((_, k) => { h["t" + k] = () => { if (locked || picked.includes(k)) return; picked.push(k); Sound.sfx("click"); if (picked.length === letters.length) check(); else render(); }; });
-    openModal(`<span class="q-tag">拼字工作台</span><div class="spell-item"><img src="${icon(itemKey)}" alt=""><b>${esc(it.zh)}</b></div>
+    openModal(`<span class="q-tag">${esc(itemKey ? "拼字工作台" : it.tag)}</span><div class="spell-item">${itemKey ? `<img src="${icon(itemKey)}" alt="">` : ""}<b>${esc(it.zh)}</b></div>
       <div class="q-sub">把字母排成正確的英文 <button class="speak" data-act="say">聽發音</button></div>
       <div class="spell-slots">${slots}</div>
       <div class="spell-tiles">${btns}</div>
@@ -2430,7 +2571,7 @@ function spellChallenge(word, itemKey, cb) {
     if (ans === word) {
       fb = `<span style="color:var(--good)">拼對了！${esc(word)} ＝ ${esc(it.zh)}</span>`;
       render(); document.querySelectorAll(".spell-slot").forEach((el) => el.classList.add("ok"));
-      Sound.sfx("right"); speak(word); if (tries === 0) questEvent("correct");
+      Sound.sfx("right"); speak(word); if (tries === 0 && itemKey) questEvent("correct");   // 一般挑戰由 recordAnswer 算
       return setTimeout(() => { closeModal(); cb(tries === 0 ? "correct" : "retry"); }, 1300);
     }
     tries++;
@@ -2617,6 +2758,7 @@ function doGather(e) {
     if (S.main.step === 19 && def.item === "iron" && (S.inv.iron || 0) >= 3) { advanceMain(20); talk("礦工的筆記", "你在地上撿到一張紙條：\n「礦車壞了，鐵軌也斷了……要 5 個鐵礦和 10 個木材才修得好。我先往深處走了。——老石」"); }
     if (S.main.step === 51 && def.item === "candy" && (S.inv.candy || 0) >= 5) advanceMain(52);
     if (S.main.step === 59 && def.item === "snowflake" && (S.inv.snowflake || 0) >= 5) advanceMain(60);
+    if (S.main.step === 67 && def.item === "rainbow" && (S.inv.rainbow || 0) >= 5) advanceMain(68);
     if (S.main.step === 23 && def.item === "gem") { advanceMain(24); talk("礦工老石", "挖到寶石了！把寶石和鐵礦做成寶石戒指（ring），送給村長當禮物吧！"); }
     if (S.main.step === 11 && def.item === "shell" && (S.inv.shell || 0) >= 5) { advanceMain(12); toast("貝殼收集好了！去找漁夫阿海", "gold"); }
     if (S.main.step === 9 && def.item === "honey") { advanceMain(10); talk("村長的信", "聽說你拿到森林深處的蜂蜜了！你已經是村子裡最棒的商店老闆。這是獎勵：100 金！", null, () => giveReward({ coins: 100 })); }
@@ -3055,7 +3197,7 @@ const showMenu = (on) => { $("menu-btns").hidden = !on; $("menu-toggle").setAttr
 $("menu-toggle").addEventListener("click", () => { Sound.init(); Sound.sfx("click"); showMenu($("menu-btns").hidden); });
 document.querySelectorAll("#menu-btns button").forEach((b) => b.addEventListener("click", () => {
   Sound.init(); Sound.sfx("click"); showMenu(false);
-  ({ map: () => openMap(), bag: openBag, quests: openQuests, words: openWords, dex: () => openDex(), settings: openSettings, help: () => openHelp(),
+  ({ map: () => openMap(), balloon: openBalloon, bag: openBag, quests: openQuests, words: openWords, dex: () => openDex(), settings: openSettings, help: () => openHelp(),
      logout: () => talk("登出", "要存檔並登出嗎？\n下次點自己的名字，就能從現在的進度繼續玩。", [{ label: "存檔並登出", fn: logout }, { label: "繼續玩", alt: true }]) })[b.dataset.open]();
 }));
 
@@ -3180,6 +3322,11 @@ function spawnBoss(sc) {
       state: "come", t: 0, hitT: 0, dir: -1, frozen: 0, cd: 2, intro: 1.5, speed: b.speed, def: { name: b.name, hp: b.hp, reward: 0 } };
     return say(boss, b.hi, 2.5, true);
   }
+  if (sc === "sky") {
+    boss = { boss: true, sc, kind: "thunder", look: { hair: "#5a5a6a", shirt: "#8a8aa0", pants: "#4a4a5a", skin: "#c8c8d8" }, taunt: ["轟隆隆！", "Thunder! 打雷囉！", "下大雨囉！"],
+      x: 20 * T + 8, y: 12 * T + 12, hp: 16, shields: [12, 8, 4], shield: false, state: "come", t: 0, hitT: 0, dir: -1, frozen: 0, cd: 2, intro: 1.5, speed: 32, def: { name: "雷雲怪", hp: 16, reward: 0 } };
+    return say(boss, "轟隆——是誰把天氣機器修好的？", 2.5, true);
+  }
   if (sc === "snow") {
     boss = { boss: true, sc, kind: "frost", look: { hair: "#ffffff", shirt: "#7ab8e0", pants: "#3a5a8a", skin: "#c8e4f4" }, taunt: ["冷冷冷！全部凍起來！", "Freeze! 不准動！", "暴風雪來囉！"],
       x: 26 * T + 8, y: 14 * T + 12, hp: 14, shields: [10, 5], shield: false, state: "come", t: 0, hitT: 0, dir: -1, frozen: 0, cd: 2, intro: 1.5, speed: 30, def: { name: "冰霜巨人", hp: 14, reward: 0 } };
@@ -3196,7 +3343,7 @@ function spawnBoss(sc) {
   say(boss, final ? "你竟然追到塔頂來了！" : "哈哈哈！我是黑影大盜！", 2.5, true);
 }
 function updateBoss(dt) {
-  const st = S.main.step, sp = secretOf(scene.name), want = sp && !S.secrets.includes(sp.id) ? scene.name : st === 41 ? "town" : st === 46 ? "towertop" : st === 54 ? "candy" : st === 62 ? "snow" : null;
+  const st = S.main.step, sp = secretOf(scene.name), want = sp && !S.secrets.includes(sp.id) ? scene.name : st === 41 ? "town" : st === 46 ? "towertop" : st === 54 ? "candy" : st === 62 ? "snow" : st === 70 ? "sky" : null;
   if (!want) { boss = null; return; }
   if ((!boss || boss.sc !== want) && scene.name === want) spawnBoss(want);
   const b = boss;
@@ -3226,6 +3373,7 @@ function hurtBoss(a, dmg, col) {
   a.gone = true; burst(a.x, a.y - 8, "#3a2a5a"); burst(a.x, a.y - 8, "#ffd84a");
   if (a.sp) return secretWin(a.sp);
   // 先推進主線再播對話：對話被別的視窗打斷也不會卡關（大盜打倒後不會再出現）
+  if (a.sc === "sky") { advanceMain(71); return talk("雷雲怪", ["轟……隆……我沒力氣了……", "I'm sorry! 對不起！我只是想下雨，不知道大家這麼困擾……", "以後我只在需要的時候才下雨（rain）！"], null, () => toast("雷雲怪飄走了！回去告訴雲朵公主", "gold")); }
   if (a.sc === "snow") { advanceMain(63); return talk("冰霜巨人", ["呼……好熱……我快融化了……", "I'm sorry! 對不起！我只是怕熱，才把暖暖爐弄壞……", "我回北邊的山上住，不會再來搗亂了！"], null, () => toast("冰霜巨人跑走了！回去告訴雪球爺爺", "gold")); }
   if (a.sc === "candy") { advanceMain(55); return talk("巧克力怪", ["嗚嗚……我只是太愛吃甜食了……", "I'm sorry! 對不起！我以後會自己做蛋糕，不再偷吃了！"], null, () => toast("巧克力怪跑走了！回去告訴棉花糖奶奶", "gold")); }
   if (a.sc === "town") { advanceMain(42); talk("黑影大盜", ["可惡……你很厲害嘛！", "不過海之珍珠（pearl）是我的！", "有本事就到奧丁之塔（Odin's Tower）來拿吧！哈哈哈！"], null, () => toast("黑影大盜往西邊逃走了！海風鎮西邊的路打開了", "gold")); }
@@ -3364,10 +3512,10 @@ function updateMobs(dt) {
 }
 
 /* ---------------- 地圖：看整個區域、自己在哪裡、目標在哪裡 ---------------- */
-const AREA_NAME = { snow: "雪花村", candy: "糖果村", hidden: "隱藏關卡", village: "村子", forest: "森林", beach: "海邊", mine: "礦坑", town: "海風鎮", windmill: "風車村", tower: "奧丁之塔", towertop: "塔頂" };
+const AREA_NAME = { sky: "天空之城", snow: "雪花村", candy: "糖果村", hidden: "隱藏關卡", village: "村子", forest: "森林", beach: "海邊", mine: "礦坑", town: "海風鎮", windmill: "風車村", tower: "奧丁之塔", towertop: "塔頂" };
 // 每到一個地方會跳出的地名（商店在村子裡，不另外跳）
 const AREA_TITLE = { village: ["橡果村", "Acorn Village"], forest: ["綠葉森林", "Green Forest"], beach: ["貝殼海灘", "Shell Beach"], mine: ["老礦坑", "Old Mine"], town: ["海風鎮", "Seabreeze Town"],
-  windmill: ["風車村", "Windmill Village"], tower: ["奧丁之塔", "Odin's Tower"], towertop: ["塔頂", "Tower Top"], candy: ["糖果村", "Candy Village"], snow: ["雪花村", "Snow Village"] };
+  windmill: ["風車村", "Windmill Village"], tower: ["奧丁之塔", "Odin's Tower"], towertop: ["塔頂", "Tower Top"], candy: ["糖果村", "Candy Village"], sky: ["天空之城", "Sky City"], snow: ["雪花村", "Snow Village"] };
 for (const sp of SECRETS) AREA_TITLE["secret_" + sp.id] = sp.room;
 let lastPlace = null;
 function showPlace(name) {
@@ -3380,16 +3528,18 @@ function showPlace(name) {
 const BLD_NAME = { b_shop: ["商店", "擺貨賣東西"], b_mayor: ["村長家", "主線任務"], b_work: ["工匠", "升級・買武器"], b_hut: ["漁夫小屋", ""],
   b_townhall: ["鎮公所", ""], b_bakery: ["麵包店", ""], b_myshop: ["你的商店", "擺貨賣東西"], b_smith: ["鐵匠鋪", ""], b_light: ["燈塔", ""], b_tower: ["奧丁之塔", ""],
   c_house: ["奶奶家", ""], c_ice: ["冰淇淋店", ""], c_factory: ["糖果工廠", ""], c_cookie: ["餅乾屋", ""],
+  k_castle: ["雲朵城堡", ""], k_house: ["雲朵小屋", ""], k_lab: ["天氣研究所", ""], k_shop: ["彩虹商店", ""],
   s_house: ["爺爺家", ""], s_fire: ["消防隊", ""], s_lab: ["阿暖工作室", ""], s_doc: ["診所", ""] };   // 門口有人物說明的，建築就只寫名字
 const NPC_ROLE = { mayor: "主線任務", craft: "升級・武器", granny: "種子・訂單", tailor: "做衣服", fisher: "釣魚", wheel: "交通工具", mage: "學魔法",
-  captain: "搭船", captain_t: "搭船・交通工具", t_mayor: "主線任務", c_granny: "糖果村村長", c_coco: "糖果工廠", s_elder: "雪花村村長", s_nuan: "發明家", keeper: "修燈塔", smith: "升級・武器", market: "種子・訂單", baker: "賣麵包", chief: "風車村村長", statue: "守門", gym1: "道館館主", gym2: "道館館主", gym3: "道館館主", gym4: "道館館主", gym5: "道館館主" };
+  captain: "搭船", captain_t: "搭船・交通工具", t_mayor: "主線任務", c_granny: "糖果村村長", c_coco: "糖果工廠", s_elder: "雪花村村長", k_princess: "天空之城城主", k_qing: "天氣博士", s_nuan: "發明家", keeper: "修燈塔", smith: "升級・武器", market: "種子・訂單", baker: "賣麵包", chief: "風車村村長", statue: "守門・拼字塔", gym1: "道館館主", gym2: "道館館主", gym3: "道館館主", gym4: "道館館主", gym5: "道館館主" };
 const homeArea = () => S.flags.shopTown ? "town" : "village";   // 商店在哪一區（第四章會搬到海風鎮）
 const homeDoor = () => (S.flags.shopTown ? scenes.town.ents.find((e) => e.id === "b_myshop") : scenes.village.ents.find((e) => e.id === "b_shop")).door;
 const mapHere = () => scene.name === "shop" ? homeArea() : scene.name;   // 在商店裡就看商店所在的區域
 // full=false 是右上角的小地圖：只畫地形、建築、目標星星和你
+const openAreas = () => ["village", "forest", ...(S.flags.beach ? ["beach"] : []), ...(S.flags.mine ? ["mine"] : []), ...(S.flags.town ? ["town"] : []), ...(S.main.step >= 42 ? ["windmill"] : []), ...(S.main.step >= 44 ? ["tower"] : []), ...(S.main.step >= 46 ? ["towertop"] : []), ...(S.main.step >= 49 ? ["candy"] : []), ...(S.main.step >= 57 ? ["snow"] : []), ...(S.main.step >= 65 ? ["sky"] : [])];   // 地圖分頁、熱氣球目的地
 function drawMap(cv, name, s, full) {
   const here = mapHere(), sc = scenes[name];
-  const open = ["village", "forest", ...(S.flags.beach ? ["beach"] : []), ...(S.flags.mine ? ["mine"] : []), ...(S.flags.town ? ["town"] : []), ...(S.main.step >= 42 ? ["windmill"] : []), ...(S.main.step >= 44 ? ["tower"] : []), ...(S.main.step >= 46 ? ["towertop"] : []), ...(S.main.step >= 49 ? ["candy"] : []), ...(S.main.step >= 57 ? ["snow"] : [])];
+  const open = openAreas();
   const W = sc.w * s, H = sc.h * s, k = 3;   // 畫成 3 倍解析度，字在平板上才清楚
   cv.width = W * k; cv.height = H * k;
   const c = cv.getContext("2d"); c.scale(k, k); c.imageSmoothingEnabled = false;
@@ -3431,6 +3581,77 @@ function openMap(name) {
   const hd = { __closable: true }; for (const n of open) hd["m_" + n] = () => openMap(n);
   openModal(`${closeBtn}<h2>地圖・${AREA_NAME[name]}</h2><p class="muted">紅點是你，黃色星星是現在的目標。</p><div class="map-tabs">${tabs}</div><div id="map-wrap"></div>`, hd);
   $("map-wrap").appendChild(cv); cv.id = "map-cv";
+}
+
+/* ---------------- 熱氣球：登入時老師送的召喚器，從選單叫出來，飛到去過的地方 ---------------- */
+let balloon = null;   // { phase: "up" 降下來接人再升空 | "down" 載人降落 | "away" 放人下來後飛走, t, to }
+const BALLOON_SKY = (n) => !/^(shop|mine|towertop|secret_)/.test(n);   // 室內、礦坑、塔頂、密室叫不到
+function openBalloon() {
+  if (balloon) return;
+  if (!BALLOON_SKY(scene.name)) return toast("要走到戶外才能叫熱氣球喔！", "bad");
+  const open = openAreas(), here = scene.name;
+  if (!open.some((n) => n !== here && WORLD[n])) return toast("還沒有別的地方可以去，先去探險吧！", "bad");
+  const h = { __closable: true };
+  const at = (n) => `left:${WORLD[n][0]}%;top:${WORLD[n][1]}%`;
+  const places = Object.keys(WORLD).map((n) => {
+    if (!open.includes(n)) return `<button class="wpl" style="${at(n)}" disabled><span class="q">?</span><b>還沒去過</b><small>&nbsp;</small></button>`;
+    if (n !== here) h["b_" + n] = () => { closeModal(); balloon = { phase: "up", t: 0, to: n }; currentTarget = null; walkPath = null; walkTarget = null; };
+    return `<button class="wpl${n === here ? " here" : ""}" style="${at(n)}" data-act="${n === here ? "" : "b_" + n}" data-map="${n}"><b>${AREA_TITLE[n][0]}</b><small>${n === here ? "你在這裡" : AREA_TITLE[n][1]}</small></button>`;
+  }).join("");
+  const line = (a, b) => `<line x1="${WORLD[a][0]}" y1="${WORLD[a][1]}" x2="${WORLD[b][0]}" y2="${WORLD[b][1]}"/>`;
+  openModal(`${closeBtn}<h2>熱氣球（hot-air balloon）</h2><p class="muted">點一個地方，熱氣球就載你飛過去。</p>
+    <div class="world"><div class="isl" style="left:2%;width:44%"></div><div class="isl" style="left:54%;width:44%"></div>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g stroke="#b08a50" stroke-width="1.6" stroke-dasharray="2 1.5">${WORLD_ROADS.map(([a, b]) => line(a, b)).join("")}</g>
+        <path d="M${WORLD.beach} Q39 100 ${WORLD.town}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 2"/></svg>${places}</div>`, h);
+  document.querySelectorAll(".wpl[data-map]").forEach((el) => { const cv = document.createElement("canvas"); drawMap(cv, el.dataset.map, 3, false); el.prepend(cv); });   // 每個地方放它自己的小地圖
+}
+// 世界地圖上的位置（%）：左邊是橡果村那座島，搭船到右邊海風鎮那座島；天空之城飄在海上面，沒有路
+const WORLD = { mine: [14, 17], village: [14, 50], forest: [35, 50], beach: [14, 82], sky: [50, 17], tower: [72, 17], windmill: [65, 50], town: [65, 82], snow: [86, 50], candy: [86, 82] };
+const WORLD_ROADS = [["village", "mine"], ["village", "forest"], ["village", "beach"], ["town", "windmill"], ["windmill", "tower"], ["town", "candy"], ["candy", "snow"]];
+// 降落點：從入口走得到、最靠近地圖中央的空地（入口在地圖邊，會被左上角的框擋住；只找走得到的，才不會被關在圍起來的地方）
+function balloonSpot(sc) {
+  const sp = sc.spawn, seen = new Uint8Array(sc.w * sc.h), q = [[Math.floor(sp.tx), Math.floor(sp.ty)]];
+  const onWarp = (x, y) => sc.warps.some((w) => x >= w.x && x < w.x + w.w && y >= w.y && y < w.y + w.h);
+  let best = { tx: sp.tx, ty: sp.ty }, bd = Infinity;
+  while (q.length) {
+    const [x, y] = q.shift(), k = y * sc.w + x;
+    if (x < 1 || y < 1 || x >= sc.w - 1 || y >= sc.h - 1 || seen[k] || sc.solid[k]) continue;
+    seen[k] = 1;
+    const d = (x + 0.5 - sc.w / 2) ** 2 + (y + 0.5 - sc.h / 2) ** 2;
+    if (d < bd && !onWarp(x, y)) { bd = d; best = { tx: x + 0.5, ty: y + 0.6 }; }
+    q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+  return best;
+}
+const easeIn = (k) => k * k, easeOut = (k) => 1 - (1 - k) * (1 - k);
+// 熱氣球離地多高（像素）、人是不是在籃子裡
+function balloonLift() {
+  const b = balloon, t = b.t;
+  if (b.phase === "up") return t < 0.9 ? { lift: 130 * (1 - easeOut(t / 0.9)), ride: false } : t < 1.2 ? { lift: 0, ride: t > 1.05 } : { lift: 240 * easeIn(Math.min(1, (t - 1.2) / 1.4)), ride: true };
+  if (b.phase === "down") return { lift: 240 * (1 - easeOut(Math.min(1, t / 1.6))), ride: true };
+  return { lift: t < 0.3 ? 0 : 240 * easeIn(Math.min(1, (t - 0.3) / 1.2)), ride: false };
+}
+function updateBalloon(dt) {
+  const b = balloon; b.t += dt;
+  if (b.phase === "up" && b.t >= 2.6 && !b.go) {
+    b.go = true; Sound.sfx("door");
+    fade(() => { const sp = balloonSpot(scenes[b.to]); enterScene(b.to, sp.tx, sp.ty, "down"); Object.assign(b, { phase: "down", t: 0 }); writeSave(); });
+  } else if (b.phase === "down" && b.t >= 1.6) Object.assign(b, { phase: "away", t: 0, x: player.x, y: player.y });   // 飛走時停在原地，不跟著人走
+  else if (b.phase === "away" && b.t >= 1.5) balloon = null;
+}
+function drawBalloon(cx, cy) {
+  const { lift, ride } = balloonLift(), wx = balloon.x ?? player.x, wy = balloon.y ?? player.y, x = Math.round(wx - cx), y = Math.round(wy - cy - lift);
+  const sw = Math.max(2, 12 - lift / 20); P(g, Math.round(x - sw / 2), Math.round(wy - cy - 1), "#0003", Math.round(sw), 2);   // 地上的影子，飛越高越小
+  const ey = y - 32;
+  g.strokeStyle = "#5a3a1a"; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 6, y - 7); g.lineTo(x - 9, ey + 11); g.moveTo(x + 6, y - 7); g.lineTo(x + 9, ey + 11); g.stroke();
+  g.save(); g.beginPath(); g.ellipse(x, ey, 13, 14, 0, 0, Math.PI * 2); g.fillStyle = "#e8483a"; g.fill(); g.clip();
+  g.fillStyle = "#ffd84a"; for (const dx of [-10, -2, 6]) g.fillRect(x + dx, ey - 15, 4, 30);
+  g.fillStyle = "#ffffff66"; g.fillRect(x - 9, ey - 8, 2, 7);
+  g.restore(); g.strokeStyle = "#2b1d14"; g.beginPath(); g.ellipse(x, ey, 13, 14, 0, 0, Math.PI * 2); g.stroke();
+  P(g, x - 5, ey + 13, "#2b1d14", 10, 3); P(g, x - 4, ey + 13, "#b8322a", 8, 2);
+  if (ride) drawChar(wornLook(), player.x, player.y - lift - 1, "down", false, 0, cx, cy);
+  P(g, x - 7, y - 8, "#2b1d14", 14, 9); P(g, x - 6, y - 7, "#a8743a", 12, 7); P(g, x - 6, y - 7, "#c89050", 12, 2);
+  for (const dx of [-3, 1]) P(g, x + dx, y - 5, "#7a5028", 1, 5);
 }
 
 /* ---------------- 魔法技能 ---------------- */
@@ -3564,6 +3785,7 @@ function enterScene(name, tx, ty, dir) {
   if (name === "tower" && S.main.step === 44) setTimeout(() => advanceMain(45), 400);
   if (name === "candy" && S.main.step === 49) setTimeout(() => advanceMain(50), 400);
   if (name === "snow" && S.main.step === 57) setTimeout(() => advanceMain(58), 400);
+  if (name === "sky" && S.main.step === 65) setTimeout(() => advanceMain(66), 400);
   if (name === "forest" && S.main.step >= MOBS_FROM && !S.skills.length) setTimeout(() => toast("森林裡有怪物！先去找入口旁的魔法師學魔法", "gold"), 600);
 }
 function applyFlags() {
@@ -3686,12 +3908,16 @@ function objectiveText() {
   if (st === 53) return `${MAIN[53]}（${S.main.cake || 0}/3）`;
   if (st === 59) return `${MAIN[59]}（${Math.min(5, S.inv.snowflake || 0)}/5）`;
   if (st === 61) return `${MAIN[61]}（${S.main.job || 0}/3）`;
+  if (st === 67) return `${MAIN[67]}（${Math.min(5, S.inv.rainbow || 0)}/5）`;
+  if (st === 69) return `${MAIN[69]}（${S.main.sky || 0}/3）`;
   return MAIN[Math.min(st, MAIN.length - 1)];
 }
 function objectiveHint() {
   if (raid) return !S.weapon ? "你還沒有武器！先去工匠阿木那裡買" : scene.name !== "village" ? "快回村子！" : "靠近動物按右下角「攻擊」，或直接點動物";
   const gg = gymGate();
   if (gg) return `跟著箭頭找${gg.name}，按「對話」開始對戰：答對一題他少一顆心，答錯你少一顆心`;
+  const tg = mainTarget();   // 天空之城沒有路：目標在天上或要從天上下來，都靠熱氣球
+  if (tg && (tg.sc === "sky") !== (scene.name === "sky")) return `打開右上角「選單」→「熱氣球」，飛到${AREA_TITLE[tg.sc === "shop" ? homeArea() : tg.sc][0]}`;
   if (invCount() >= capacity()) return "背包滿了！回商店把東西放上貨架賣掉，才裝得下新東西";
   const st = Math.min(S.main.step, MAIN_HINT.length - 1);
   if (st === 10 && S.coins >= 300) return "錢夠了！去找村長，按「對話」";
@@ -3717,6 +3943,7 @@ function objectiveTarget() {
   let t = mainTarget(); if (!t || !t.e) return t;
   // 背包滿了採不到也收成不了：先帶回商店貨架
   if ((t.e.type === "node" || t.e.type === "plot") && invCount() >= capacity()) t = { sc: "shop", e: scenes.shop.ents.find((e) => e.id === "shelf0") };
+  if ((t.sc === "sky") !== (scene.name === "sky")) return null;   // 要坐熱氣球（提示會說），箭頭先不指
   const far = (sc) => ["town", "windmill", "tower", "towertop", "candy", "snow"].includes(sc) || (sc === "shop" && S.flags.shopTown);
   if (far(t.sc) && !far(scene.name)) return { sc: "beach", e: scenes.beach.ents.find((x) => x.id === "captain") };
   if (!far(t.sc) && far(scene.name)) return { sc: "town", e: scenes.town.ents.find((x) => x.id === "captain_t") };
@@ -3788,6 +4015,14 @@ function mainTarget() {
     case 57: case 58: case 63: return find("snow", "s_elder");
     case 59: return nearestNode("flake", "snow");
     case 60: case 61: return find("snow", "s_nuan");
+    case 64: return find("snow", "s_elder");
+    case 66: case 71: return find("sky", "k_princess");
+    case 67: return nearestNode("rainbow", "sky");
+    case 68: case 69: return find("sky", "k_qing");
+    case 70:
+      if (!S.weapon) return find("town", "smith");
+      if (boss && !boss.gone && boss.sc === scene.name) return { sc: "sky", e: { tx: boss.x / T - 0.5, ty: boss.y / T - 1.2, w: 1, h: 1 } };
+      return { sc: "sky", e: { tx: 20, ty: 11, w: 1, h: 1 } };
     case 62:
       if (!S.weapon) return find("town", "smith");
       if (boss && !boss.gone && boss.sc === scene.name) return { sc: "snow", e: { tx: boss.x / T - 0.5, ty: boss.y / T - 1.2, w: 1, h: 1 } };
@@ -4026,6 +4261,13 @@ function drawTinyText(str, x, y) { let cx = x; for (const ch of str) { const m =
 function drawNode(e, x, y) {
   const ready = nodeReady(e);
   switch (e.kind) {
+    case "rainbow": {   // 彩虹碎片：撿完剩一點亮光
+      if (!ready) { P(g, x + 6, y + 13, "#f2d84a", 2, 1); P(g, x + 9, y + 12, "#8a5ad0", 1, 1); return; }
+      g.fillStyle = "#0001"; g.fillRect(x + 3, y + 14, 10, 2);
+      g.drawImage(ICONS.rainbow, x, y - 1);
+      if (Math.sin(clock * 3 + e.tx) > 0.8) P(g, x + 13, y + 2, "#ffffff", 1, 1);
+      return;
+    }
     case "flake": {   // 雪花結晶：撿完剩一點雪
       if (!ready) { P(g, x + 5, y + 13, "#bcd4ec", 2, 1); P(g, x + 9, y + 12, "#bcd4ec", 2, 1); return; }
       g.fillStyle = "#0001"; g.fillRect(x + 3, y + 14, 10, 2);
@@ -4297,6 +4539,7 @@ function render() {
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
     if (it.p) {
+      if (balloon && balloonLift().ride) continue;
       const ride = S.ride && scene.outdoor ? S.ride : null;
       if (ride) { drawVehicle(ride, player.x - cx, player.y - cy, player.dir, player.moving, player.anim); drawChar(wornLook(), player.x, player.y - RIDE_LIFT[ride], player.dir, false, 0, cx, cy); }
       else drawChar(wornLook(), player.x, player.y, player.dir, player.moving, player.anim, cx, cy);
@@ -4312,6 +4555,7 @@ function render() {
     }
     else drawEnt(it.e, cx, cy);
   }
+  if (balloon) drawBalloon(cx, cy);
   drawFx(cx, cy);
   if (tapMark) { const k = tapMark.t; P(g, tapMark.x * T + 4 - cx, tapMark.y * T + 10 - cy, `rgba(255,255,255,${Math.max(0, 0.8 - k)})`, 8, 3); }
   // 互動目標提示
@@ -4347,10 +4591,11 @@ function bubble(text, x, y) { x = Math.round(x); y = Math.round(y); P(g, x - 7, 
 
 /* ---------------- 主迴圈 ---------------- */
 let last = performance.now(), saveTimer = 0, hudTimer = 0;
-const paused = () => !S || modalOpen() || fading || document.hidden || !$("title").hidden;
+const paused = () => !S || (balloon && balloon.phase !== "away") || modalOpen() || fading || document.hidden || !$("title").hidden;
 function update(dt) {
   clock += dt;
   updateOthers(dt);   // 答題、對話時也要繼續報平安，別人才不會以為你離線
+  if (balloon) updateBalloon(dt);
   if (paused()) { player.moving = false; return; }
   const prevDay = gameDay();
   S.min += dt * MIN_PER_SEC;
@@ -4517,7 +4762,10 @@ function startGame(save) {
     if (!S.vehicles.includes(flyGift)) S.vehicles.push(flyGift);
     S.ride = flyGift;
   }
-  scenes.village = buildVillage(); scenes.forest = buildForest(); scenes.shop = buildShop(); scenes.beach = buildBeach(); scenes.mine = buildMine(); scenes.town = buildTown(); scenes.windmill = buildWindmill(); scenes.tower = buildTower(); scenes.towertop = buildTowerTop(); scenes.candy = buildCandy(); scenes.snow = buildSnow();
+  // 老師送每人一個熱氣球召喚器（只送一次），在選單叫熱氣球
+  let gotBalloon = false; balloon = null;
+  if (!S.flags.balloon) { S.flags.balloon = true; gotBalloon = true; }
+  scenes.village = buildVillage(); scenes.forest = buildForest(); scenes.shop = buildShop(); scenes.beach = buildBeach(); scenes.mine = buildMine(); scenes.town = buildTown(); scenes.windmill = buildWindmill(); scenes.tower = buildTower(); scenes.towertop = buildTowerTop(); scenes.candy = buildCandy(); scenes.snow = buildSnow(); scenes.sky = buildSky();
   for (const sp of SECRETS) scenes["secret_" + sp.id] = buildSecret(sp);
   for (const gm of GYMS) { const sc = scenes[gm.sc]; addEnt(sc, { id: gm.id, type: "npc", name: gm.name, tx: gm.tx, ty: gm.ty, solid: true, dir: "down", look: gm.look }); rebuildSolid(sc); }
   applyFlags();
@@ -4531,6 +4779,8 @@ function startGame(save) {
   if (gotFly) setTimeout(() => toast(`老師送你一個會飛的${VEHICLES[gotFly].name}（${VEHICLES[gotFly].en}）！在戶外可以飛過任何障礙物`, "gold"), 2600);
   if (gotCloud) setTimeout(() => toast("老師送你一朵會飛的雲（cloud）！在戶外可以飛過任何障礙物", "gold"), 2600);
   if (!S.flags.dexIntro && S.main.step > 0) { S.flags.dexIntro = true; setTimeout(() => toast("新功能！野外會出現小精靈，靠近按「收服」答對英文就能收進圖鑑；各地還有道館館主可以挑戰拿徽章", "gold"), 4000); }
+  $("menu-balloon").hidden = !S.flags.balloon;
+  if (gotBalloon) setTimeout(() => toast("老師送你一個熱氣球召喚器（hot-air balloon）！在戶外打開「選單 → 熱氣球」，就能飛到去過的地方", "gold"), 5500);
   if (gotBike) setTimeout(() => toast("老師送你一台腳踏車（bike）！在戶外會自動騎，跑得更快", "gold"), 1200);
   onlineStart();
   weekTest(() => {
