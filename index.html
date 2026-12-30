@@ -3646,6 +3646,7 @@ function openMap(name) {
 }
 
 /* ---------------- 熱氣球：登入時老師送的召喚器，從選單叫出來，飛到去過的地方 ---------------- */
+let shopBack = null;   // 搭熱氣球回商店前站的地方，走出商店時載回去（shortcut: 不存檔，登出就忘記）
 let balloon = null;   // { phase: "up" 降下來接人再升空 | "down" 載人降落 | "away" 放人下來後飛走, t, to }
 const BALLOON_SKY = (n) => !/^(shop|mine|towertop|secret_)/.test(n);   // 室內、礦坑、塔頂、密室叫不到
 function openBalloon() {
@@ -3653,11 +3654,11 @@ function openBalloon() {
   if (!BALLOON_SKY(scene.name)) return toast("要走到戶外才能叫熱氣球喔！", "bad");
   const open = openAreas(), here = scene.name;
   if (!open.some((n) => n !== here && WORLD[n])) return toast("還沒有別的地方可以去，先去探險吧！", "bad");
-  const h = { __closable: true, shop: () => { closeModal(); balloon = { phase: "up", t: 0, to: homeArea(), shop: true }; currentTarget = null; walkPath = null; walkTarget = null; } };
+  const h = { __closable: true, shop: () => { closeModal(); shopBack = { sc: here, tx: player.x / T, ty: player.y / T }; balloon = { phase: "up", t: 0, to: homeArea(), shop: true }; currentTarget = null; walkPath = null; walkTarget = null; } };
   const at = (n) => `left:${WORLD[n][0]}%;top:${WORLD[n][1]}%`;
   const places = Object.keys(WORLD).map((n) => {
     if (!open.includes(n)) return `<button class="wpl" style="${at(n)}" disabled><span class="q">?</span><b>還沒去過</b><small>&nbsp;</small></button>`;
-    if (n !== here) h["b_" + n] = () => { closeModal(); balloon = { phase: "up", t: 0, to: n }; currentTarget = null; walkPath = null; walkTarget = null; };
+    if (n !== here) h["b_" + n] = () => { closeModal(); shopBack = null; balloon = { phase: "up", t: 0, to: n }; currentTarget = null; walkPath = null; walkTarget = null; };
     return `<button class="wpl${n === here ? " here" : ""}" style="${at(n)}" data-act="${n === here ? "" : "b_" + n}" data-map="${n}"><b>${AREA_TITLE[n][0]}</b><small>${n === here ? "你在這裡" : AREA_TITLE[n][1]}</small></button>`;
   }).join("");
   const line = (a, b) => `<line x1="${WORLD[a][0]}" y1="${WORLD[a][1]}" x2="${WORLD[b][0]}" y2="${WORLD[b][1]}"/>`;
@@ -3699,7 +3700,7 @@ function updateBalloon(dt) {
   if (b.phase === "up" && b.t >= 2.6 && !b.go) {
     // b.shop：回商店就降在店門口
     b.go = true; Sound.sfx("door");
-    fade(() => { const sp = b.shop ? { tx: homeDoor().x + 0.5, ty: homeDoor().y + 1.6 } : balloonSpot(scenes[b.to]); enterScene(b.to, sp.tx, sp.ty, "down"); Object.assign(b, { phase: "down", t: 0 }); writeSave(); });
+    fade(() => { const sp = b.shop ? { tx: homeDoor().x + 0.5, ty: homeDoor().y + 1.6 } : balloonSpot(scenes[b.to]); enterScene(b.to, sp.tx, sp.ty, "down"); Object.assign(b, { phase: "down", t: 0 }); writeSave(); if (b.shop) setTimeout(() => toast("賣完走出店門，熱氣球會載你回到剛剛的地方", "gold"), 1800); });
   } else if (b.phase === "down" && b.t >= 1.6) Object.assign(b, { phase: "away", t: 0, x: player.x, y: player.y });   // 飛走時停在原地，不跟著人走
   else if (b.phase === "away" && b.t >= 1.5) balloon = null;
 }
@@ -3838,6 +3839,7 @@ let currentTarget = null, fading = false;
 function fade(mid) { fading = true; $("fade").classList.add("on"); setTimeout(() => { mid(); $("fade").classList.remove("on"); setTimeout(() => { fading = false; }, 250); }, 260); }
 function enterScene(name, tx, ty, dir) {
   scene = scenes[name]; S.scene = name; showPlace(name);
+  if (name !== "shop" && name !== homeArea()) shopBack = null;   // 自己走去別的地方，就不載回去了
   if (name === "shop" && S.flags.shopTown && S.main.step === 37) setTimeout(() => { toast("新商店開張了！貨架、工作台都一起搬過來了", "gold"); advanceMain(38); }, 400);
   player.x = tx * T; player.y = ty * T; if (dir) player.dir = dir;
   walkPath = null; walkTarget = null;
@@ -4697,7 +4699,9 @@ function update(dt) {
     for (const w of scene.warps) {
       if (player.x >= w.x * T && player.x <= (w.x + w.w) * T && player.y - 4 >= w.y * T && player.y - 4 <= (w.y + w.h) * T) {
         Sound.sfx("door");
-        fade(() => { enterScene(w.to, w.tx, w.ty, w.dir); writeSave(); });
+        const back = scene.name === "shop" && shopBack; if (back) shopBack = null;
+        if (back) fade(() => { enterScene(back.sc, back.tx, back.ty, "down"); balloon = { phase: "down", t: 0 }; writeSave(); toast("熱氣球載你回到剛剛的地方", "gold"); });
+        else fade(() => { enterScene(w.to, w.tx, w.ty, w.dir); writeSave(); });
         break;
       }
     }
@@ -4830,7 +4834,7 @@ function startGame(save) {
   let gotBag = false;
   if (S.seat === "05" && !S.flags.bag05) { S.flags.bag05 = true; if (S.up.backpack < 3) { S.up.backpack = 3; gotBag = true; } }
   // 老師送每人一個熱氣球召喚器（只送一次），在選單叫熱氣球
-  let gotBalloon = false; balloon = null;
+  let gotBalloon = false; balloon = null; shopBack = null;
   if (!S.flags.balloon) { S.flags.balloon = true; gotBalloon = true; }
   scenes.village = buildVillage(); scenes.forest = buildForest(); scenes.shop = buildShop(); scenes.beach = buildBeach(); scenes.mine = buildMine(); scenes.town = buildTown(); scenes.windmill = buildWindmill(); scenes.tower = buildTower(); scenes.towertop = buildTowerTop(); scenes.candy = buildCandy(); scenes.snow = buildSnow(); scenes.sky = buildSky();
   for (const sp of SECRETS) scenes["secret_" + sp.id] = buildSecret(sp);
