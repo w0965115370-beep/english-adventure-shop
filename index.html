@@ -1630,8 +1630,8 @@ function cloudPayload() {
 function summaryText() {
   const n = S.log.length, ok = S.log.filter((l) => l.ok).length;
   const weak = VOCAB.filter((w) => wordStat(w.key).w > 0).sort((a, b) => wordStat(b.key).w - wordStat(a.key).w).slice(0, 6).map((w) => w.en);
-  const wk = S.exam && S.exam.week, dexN = Object.keys(S.dex || {}).length, bN = (S.badges || []).length;
-  return `第 ${gameDay() + 1} 天・${S.coins} 金・作答 ${n} 題・正確率 ${n ? Math.round((ok / n) * 100) : 0}%・答錯較多：${weak.join(", ") || "無"}${wk ? `・星期小考 ${wk.score}/${wk.total}（第 ${wk.tries || 1} 次）${wk.wrong.length ? `（錯：${wk.wrong.join(", ")}）` : ""}` : ""}${dexN || bN ? `・圖鑑 ${dexN}/${Object.keys(CRITTERS).length}・徽章 ${bN}/${GYMS.length}` : ""}${(S.secrets || []).length ? `・隱藏關卡 ${S.secrets.length}/${SECRETS.length}` : ""}${S.tower ? `・拼字塔 本週 ${S.tower.wk === weekId() ? S.tower.best : 0} 層（最高 ${S.tower.top} 層）` : ""}${S.weekly ? `・每週挑戰 本週 ${S.weekly.wk === weekId() ? S.weekly.claimed.length : 0} 項・星星 ${S.weekly.stars}` : ""}`;
+  const wk = S.exam && S.exam.week, ut = S.exam && S.exam.unit && S.exam.unit.wk === weekId() ? S.exam.unit : null, dexN = Object.keys(S.dex || {}).length, bN = (S.badges || []).length;
+  return `第 ${gameDay() + 1} 天・${S.coins} 金・作答 ${n} 題・正確率 ${n ? Math.round((ok / n) * 100) : 0}%・答錯較多：${weak.join(", ") || "無"}${wk ? `・星期小考 ${wk.score}/${wk.total}（第 ${wk.tries || 1} 次）${wk.wrong.length ? `（錯：${wk.wrong.join(", ")}）` : ""}` : ""}${ut ? `・上週單字小考 ${ut.unit} ${ut.score}/${ut.total}（第 ${ut.tries} 次）${ut.wrong.length ? `（錯：${ut.wrong.join(", ")}）` : ""}` : ""}${dexN || bN ? `・圖鑑 ${dexN}/${Object.keys(CRITTERS).length}・徽章 ${bN}/${GYMS.length}` : ""}${(S.secrets || []).length ? `・隱藏關卡 ${S.secrets.length}/${SECRETS.length}` : ""}${S.tower ? `・拼字塔 本週 ${S.tower.wk === weekId() ? S.tower.best : 0} 層（最高 ${S.tower.top} 層）` : ""}${S.weekly ? `・每週挑戰 本週 ${S.weekly.wk === weekId() ? S.weekly.claimed.length : 0} 項・星星 ${S.weekly.stars}` : ""}`;
 }
 async function cloudSave(beacon = false) {
   if (!cloudOn() || !S) return false;
@@ -1937,46 +1937,62 @@ function askQuestion(context, opts, cb) {
   openModal(html, handlers);
   if (q.type === "en2zh") speak(q.word.en);   // 只有在設定中開啟「自動唸出英文」時才會唸
 }
-// 星期小考：登入時自動考（看英文選中文），沒到 WEEK_PASS 分就重考，及格後不再考；結果存在 S.exam.week，會跟著雲端存檔與學習摘要上傳
-const WEEK_DAYS = [["Monday", "星期一"], ["Tuesday", "星期二"], ["Wednesday", "星期三"], ["Thursday", "星期四"], ["Friday", "星期五"], ["Saturday", "星期六"], ["Sunday", "星期日"]];
-const WEEK_PASS = 5;
-function weekTest(done) {
-  if (S.exam && S.exam.week && S.exam.week.score >= WEEK_PASS) return done();
+// 登入小考：看英文選中文，沒到 pass 分就重考（題目重新打亂），及格後才開始冒險；結果存在 S.exam[key]，會跟著雲端存檔與學習摘要上傳
+function loginQuiz({ key, title, items, pass, intro, extra = {} }, done) {
   let order, wrong, i;
-  const start = () => { order = shuffle(WEEK_DAYS.slice()); wrong = []; i = 0; ask(); };   // 每次考都重新打亂題目順序
+  const start = () => { order = shuffle(items.slice()); wrong = []; i = 0; ask(); };
   const ask = () => {
     if (i >= order.length) return finish();
     const [en, zh] = order[i];
-    const opts = shuffle([zh, ...shuffle(WEEK_DAYS.filter((d) => d[0] !== en).map((d) => d[1])).slice(0, 3)]);
+    const opts = shuffle([zh, ...shuffle(items.filter((d) => d[0] !== en).map((d) => d[1])).slice(0, 3)]);
     const handlers = { say: () => speak(en, true) };
     opts.forEach((o, k) => {
       handlers["o" + k] = () => {
         const ok = o === zh; if (!ok) wrong.push(en);
         document.querySelectorAll(".q-opt").forEach((b, n) => { b.disabled = true; if (opts[n] === zh) b.classList.add("right"); else if (n === k) b.classList.add("wrong"); });
-        $("q-fb").innerHTML = ok ? `<span style="color:var(--good)">答對了！${en} ＝ ${zh}</span>` : `<span style="color:var(--bad)">正確答案：${en} ＝ ${zh}</span>`;
+        $("q-fb").innerHTML = ok ? `<span style="color:var(--good)">答對了！${esc(en)} ＝ ${esc(zh)}</span>` : `<span style="color:var(--bad)">正確答案：${esc(en)} ＝ ${esc(zh)}</span>`;
         Sound.sfx(ok ? "right" : "wrong");
         setTimeout(() => { i++; ask(); }, ok ? 1000 : 2200);
       };
     });
-    openModal(`<span class="q-tag">星期小考 ${i + 1} / ${order.length}</span><div class="q-prompt">${en}</div>
+    openModal(`<span class="q-tag">${title} ${i + 1} / ${order.length}</span><div class="q-prompt">${esc(en)}</div>
       <div class="q-sub">這個英文是什麼意思？ <button class="speak" data-act="say">聽發音</button></div>
-      <div class="q-opts">${opts.map((o, k) => `<button class="q-opt" data-act="o${k}">${o}</button>`).join("")}</div>
+      <div class="q-opts">${opts.map((o, k) => `<button class="q-opt" data-act="o${k}">${esc(o)}</button>`).join("")}</div>
       <div class="q-feedback" id="q-fb"></div>`, handlers);
   };
   const finish = () => {
-    const score = order.length - wrong.length;
-    const tries = ((S.exam && S.exam.week && S.exam.week.tries) || 0) + 1;
-    S.exam = { ...(S.exam || {}), week: { at: Date.now(), score, total: order.length, wrong, tries } };
+    const score = order.length - wrong.length, prev = S.exam && S.exam[key];
+    const tries = (prev && Object.keys(extra).every((k) => prev[k] === extra[k]) ? prev.tries || 0 : 0) + 1;   // 換週、換單元就重新算次數
+    S.exam = { ...(S.exam || {}), [key]: { ...extra, at: Date.now(), score, total: order.length, wrong, tries } };
     writeSave(); if (cloudOn()) cloudSave();
-    const pass = score >= WEEK_PASS;
-    const miss = wrong.length ? `<br>要再記一下：${wrong.join(", ")}` : "，全部答對，太厲害了！";
-    openModal(pass
-      ? `<h2>星期小考通過！</h2><p class="say">答對 ${score} / ${order.length} 題${miss}</p><div class="btn-row next"><button data-act="ok">開始冒險</button></div>`
-      : `<h2>再試一次！</h2><p class="say">答對 ${score} / ${order.length} 題，要答對 ${WEEK_PASS} 題才能開始冒險。${miss}</p><div class="btn-row next"><button data-act="again">重考</button></div>`,
+    const ok = score >= pass;
+    const miss = wrong.length ? `<br>要再記一下：${esc(wrong.join(", "))}` : "，全部答對，太厲害了！";
+    openModal(ok
+      ? `<h2>${title}通過！</h2><p class="say">答對 ${score} / ${order.length} 題${miss}</p><div class="btn-row next"><button data-act="ok">繼續</button></div>`
+      : `<h2>再試一次！</h2><p class="say">答對 ${score} / ${order.length} 題，要答對 ${pass} 題才能開始冒險。${miss}</p><div class="btn-row next"><button data-act="again">重考</button></div>`,
       { ok: () => { closeModal(); done(); }, again: start });
   };
-  setTimeout(() => openModal(`<h2>星期小考</h2><p class="say">開始冒險前，先來認認看星期一到星期日的英文！一共 7 題，看英文選出中文意思，要答對 ${WEEK_PASS} 題才能開始冒險。</p>
+  setTimeout(() => openModal(`<h2>${title}</h2><p class="say">${intro}一共 ${items.length} 題，看英文選出中文意思，要答對 ${pass} 題才能開始冒險。</p>
     <div class="btn-row next"><button data-act="go">開始</button></div>`, { go: start }), 300);
+}
+// 星期小考：及格過一次就不再考
+const WEEK_DAYS = [["Monday", "星期一"], ["Tuesday", "星期二"], ["Wednesday", "星期三"], ["Thursday", "星期四"], ["Friday", "星期五"], ["Saturday", "星期六"], ["Sunday", "星期日"]];
+const WEEK_PASS = 5;
+function weekTest(done) {
+  if (S.exam && S.exam.week && S.exam.week.score >= WEEK_PASS) return done();
+  loginQuiz({ key: "week", title: "星期小考", items: WEEK_DAYS, pass: WEEK_PASS, intro: "開始冒險前，先來認認看星期一到星期日的英文！" }, done);
+}
+// 上週單字小考：每週（台灣時間週一換週）登入考一次「本週」單元的前一個單元（單字表的順序），答對 UNIT_PASS 題才放行
+const UNIT_PASS = 5;
+function lastUnit() {
+  const units = [...new Set(VOCAB.map((w) => w.unit))], i = units.findIndex((u) => CURRENT_UNITS.has(u));
+  return i > 0 ? units[i - 1] : null;
+}
+function unitTest(done) {
+  const unit = lastUnit(), items = VOCAB.filter((w) => w.unit === unit).map((w) => [w.en, w.zh]);
+  const u = S.exam && S.exam.unit;
+  if (!unit || items.length < 4 || (u && u.wk === weekId() && u.unit === unit && u.score >= Math.min(UNIT_PASS, u.total))) return done();
+  loginQuiz({ key: "unit", title: "上週單字小考", items, pass: Math.min(UNIT_PASS, items.length), intro: `上個禮拜學了 ${esc(unit)} 的單字，來看看還記不記得！`, extra: { wk: weekId(), unit } }, done);
 }
 function recordAnswer(q, ok, context) {
   const s = wordStat(q.word.key);
@@ -4829,12 +4845,12 @@ function startGame(save) {
   if (gotBalloon) setTimeout(() => toast("老師送你一個熱氣球召喚器（hot-air balloon）！在戶外打開「選單 → 熱氣球」，就能飛到去過的地方", "gold"), 5500);
   if (gotBike) setTimeout(() => toast("老師送你一台腳踏車（bike）！在戶外會自動騎，跑得更快", "gold"), 1200);
   onlineStart();
-  weekTest(() => {
+  weekTest(() => unitTest(() => {
     if (S.main.step === 0) {
       const go = () => setTimeout(() => toast("走到村長身邊（黃色箭頭），按右下角的按鈕說話", "gold"), 300);
       if (!S.flags.helpSeen) { S.flags.helpSeen = true; writeSave(); setTimeout(() => openHelp(0, go), 400); } else go();
     }
-  });
+  }));
 }
 /* ---------------- 線上同學：Firebase Realtime Database（REST＋EventSource，不用 SDK） ----------------
    每秒把自己的位置寫到 online/座號（只有座號、地圖、座標、外觀，不送名字），即時收到其他人的；只用來顯示，彼此不影響。
