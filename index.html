@@ -4824,6 +4824,9 @@ function startGame(save) {
     if (!S.vehicles.includes(flyGift)) S.vehicles.push(flyGift);
     S.ride = flyGift;
   }
+  // 老師把 05 號的背包升到 80 格（只送一次，原本 60 格塞滿了）
+  let gotBag = false;
+  if (S.seat === "05" && !S.flags.bag05) { S.flags.bag05 = true; if (S.up.backpack < 3) { S.up.backpack = 3; gotBag = true; } }
   // 老師送每人一個熱氣球召喚器（只送一次），在選單叫熱氣球
   let gotBalloon = false; balloon = null;
   if (!S.flags.balloon) { S.flags.balloon = true; gotBalloon = true; }
@@ -4843,6 +4846,7 @@ function startGame(save) {
   if (!S.flags.dexIntro && S.main.step > 0) { S.flags.dexIntro = true; setTimeout(() => toast("新功能！野外會出現小精靈，靠近按「收服」答對英文就能收進圖鑑；各地還有道館館主可以挑戰拿徽章", "gold"), 4000); }
   $("menu-balloon").hidden = !S.flags.balloon;
   if (gotBalloon) setTimeout(() => toast("老師送你一個熱氣球召喚器（hot-air balloon）！在戶外打開「選單 → 熱氣球」，就能飛到去過的地方", "gold"), 5500);
+  if (gotBag) setTimeout(() => toast(`老師把你的背包加大了！現在可裝 ${capacity()} 個`, "gold"), 7000);
   if (gotBike) setTimeout(() => toast("老師送你一台腳踏車（bike）！在戶外會自動騎，跑得更快", "gold"), 1200);
   onlineStart();
   weekTest(() => unitTest(() => {
