@@ -3653,7 +3653,7 @@ function openBalloon() {
   if (!BALLOON_SKY(scene.name)) return toast("要走到戶外才能叫熱氣球喔！", "bad");
   const open = openAreas(), here = scene.name;
   if (!open.some((n) => n !== here && WORLD[n])) return toast("還沒有別的地方可以去，先去探險吧！", "bad");
-  const h = { __closable: true };
+  const h = { __closable: true, shop: () => { closeModal(); balloon = { phase: "up", t: 0, to: homeArea(), shop: true }; currentTarget = null; walkPath = null; walkTarget = null; } };
   const at = (n) => `left:${WORLD[n][0]}%;top:${WORLD[n][1]}%`;
   const places = Object.keys(WORLD).map((n) => {
     if (!open.includes(n)) return `<button class="wpl" style="${at(n)}" disabled><span class="q">?</span><b>還沒去過</b><small>&nbsp;</small></button>`;
@@ -3662,6 +3662,7 @@ function openBalloon() {
   }).join("");
   const line = (a, b) => `<line x1="${WORLD[a][0]}" y1="${WORLD[a][1]}" x2="${WORLD[b][0]}" y2="${WORLD[b][1]}"/>`;
   openModal(`${closeBtn}<h2>熱氣球（hot-air balloon）</h2><p class="muted">點一個地方，熱氣球就載你飛過去。</p>
+    <button class="btn small" data-act="shop">回我的商店（上架、賣東西）</button>
     <div class="world"><div class="isl" style="left:2%;width:44%"></div><div class="isl" style="left:54%;width:44%"></div>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g stroke="#b08a50" stroke-width="1.6" stroke-dasharray="2 1.5">${WORLD_ROADS.map(([a, b]) => line(a, b)).join("")}</g>
         <path d="M${WORLD.beach} Q39 100 ${WORLD.town}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 2"/></svg>${places}</div>`, h);
@@ -3696,8 +3697,9 @@ function balloonLift() {
 function updateBalloon(dt) {
   const b = balloon; b.t += dt;
   if (b.phase === "up" && b.t >= 2.6 && !b.go) {
+    // b.shop：回商店就降在店門口
     b.go = true; Sound.sfx("door");
-    fade(() => { const sp = balloonSpot(scenes[b.to]); enterScene(b.to, sp.tx, sp.ty, "down"); Object.assign(b, { phase: "down", t: 0 }); writeSave(); });
+    fade(() => { const sp = b.shop ? { tx: homeDoor().x + 0.5, ty: homeDoor().y + 1.6 } : balloonSpot(scenes[b.to]); enterScene(b.to, sp.tx, sp.ty, "down"); Object.assign(b, { phase: "down", t: 0 }); writeSave(); });
   } else if (b.phase === "down" && b.t >= 1.6) Object.assign(b, { phase: "away", t: 0, x: player.x, y: player.y });   // 飛走時停在原地，不跟著人走
   else if (b.phase === "away" && b.t >= 1.5) balloon = null;
 }
@@ -3980,7 +3982,7 @@ function objectiveHint() {
   if (tg && (tg.sc === "sky") !== (scene.name === "sky")) return `打開右上角「選單」→「熱氣球」，飛到${AREA_TITLE[tg.sc === "shop" ? homeArea() : tg.sc][0]}`;
   const gg = gymGate();
   if (gg) return `跟著箭頭找${gg.name}，按「對話」開始對戰：答對一題他少一顆心，答錯你少一顆心`;
-  if (invCount() >= capacity()) return "背包滿了！回商店把東西放上貨架賣掉，才裝得下新東西";
+  if (invCount() >= capacity()) return "背包滿了！回商店把東西放上貨架賣掉（選單→熱氣球→回我的商店，一下就到）";
   const st = Math.min(S.main.step, MAIN_HINT.length - 1);
   if (st === 10 && S.coins >= 300) return "錢夠了！去找村長，按「對話」";
   if (st === 16 && (S.inv.necklace || 0) >= 1) return "項鍊做好了！到海邊拿給漁夫阿海";
